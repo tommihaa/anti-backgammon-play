@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Anti-Backgammon</title>
+<meta name="description" content="Backgammonin muunnelma, jossa ensimmäisenä ulos pelannut saa rangaistuspisteitä. Pelaa selaimessa neuroverkkoa vastaan ja analysoi siirtosi.">
+<link rel="preload" href="verkot/jatko-raw-g4-p3000.json" as="fetch" crossorigin>
 <!-- Aloitusnäytölle asennus (manifest.json, icons/, sw.js; ikonit tyokalut/ikonit.mjs). -->
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
@@ -1339,11 +1341,34 @@
         <p class="kofi-row"><a class="kofi" href="https://ko-fi.com/tommih" target="_blank" rel="noopener">☕ Soutenir sur Ko-fi</a></p>
         </div>
       </div></details>
-      <button id="editLayout"></button>
-      <div class="langmenu"><button id="lang" aria-haspopup="true" aria-expanded="false"></button>
+      <!-- Otsikkorivin tekstit ovat valmiina oletuskielellä, jotta lauta ei hyppää alas kun
+           src/ui.mjs täyttää ne (docs/AUDITOINTI-LIGHTHOUSE.md L1, test/sivu.test.mjs). -->
+      <button id="editLayout">Muokkaa asettelua</button>
+      <div class="langmenu"><button id="lang" aria-haspopup="true" aria-expanded="false"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true" preserveAspectRatio="none"><rect width="30" height="20" fill="#fff"/><rect x="8" width="5.5" height="20" fill="#002F6C"/><rect y="7.25" width="30" height="5.5" fill="#002F6C"/></svg>Suomi</button>
         <div class="langlist" id="langList" role="menu" hidden></div></div>
     </div></div>
-  <p class="sub" id="sub"></p>
+  <p class="sub" id="sub">Ensimmäisenä ulos pelannut tai luovuttanut saa kuution arvon verran rangaistuspisteitä. Vastustaja on neuroverkko <button type="button" class="linklike">g4-ft</button>.</p>
+  <script>
+    // Muulla kuin suomella otsikkorivin tekstit vaihdetaan ennen ensimmäistä piirtoa, koska niiden
+    // rivitys muuttaa laudan paikkaa (docs/AUDITOINTI-LIGHTHOUSE.md L1). Kieli valitaan samoin kuin
+    // src/kieli.mjs:n pick(), ja test/sivu.test.mjs pitää valinnan ja tekstit samoina sen kanssa.
+    (() => {
+      const H = {"en":{"resultsPanel":"Results","settingsPanel":"Settings","rules":"Rules","editLayout":"Edit layout","lang":"English","sub":"The first to bear off or resign gets penalty points worth the cube. Your opponent is the neural network "},"de":{"resultsPanel":"Ergebnisse","settingsPanel":"Einstellungen","rules":"Regeln","editLayout":"Layout bearbeiten","lang":"Deutsch","sub":"Wer zuerst alle Steine abträgt oder aufgibt, bekommt Strafpunkte in Höhe des Würfelwerts. Dein Gegner ist das neuronale Netz "},"fr":{"resultsPanel":"Résultats","settingsPanel":"Réglages","rules":"Règles","editLayout":"Modifier la disposition","lang":"Français","sub":"Le premier à sortir toutes ses dames ou à abandonner reçoit autant de points de pénalité que la valeur du videau. Votre adversaire est le réseau de neurones "}};
+      const known = c => c === 'fi' || (typeof c === 'string' && Object.hasOwn(H, c));
+      let l = new URLSearchParams(location.search).get('lang');
+      if (!known(l)) { try { l = localStorage.getItem('ab-kieli'); } catch { l = null; } }
+      if (!known(l)) { l = (navigator.language ?? '').toLowerCase().slice(0, 2); if (!known(l)) l = 'en'; }
+      const t = H[l];
+      if (!t) return;
+      document.documentElement.lang = l;
+      for (const k of ['resultsPanel', 'settingsPanel', 'rules']) document.querySelector(`.head-tools > details > summary[data-t="${k}"]`).textContent = t[k];
+      document.getElementById('editLayout').textContent = t.editLayout;
+      const lang = document.getElementById('lang');
+      lang.firstChild.replaceChildren();
+      lang.lastChild.textContent = t.lang;
+      document.getElementById('sub').firstChild.textContent = t.sub;
+    })();
+  </script>
   <div class="net-more" id="netMore" hidden></div>
   <div class="editbar" id="editBar" hidden>
     <span class="caption" id="shapeMsg"></span>

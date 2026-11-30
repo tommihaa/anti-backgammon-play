@@ -831,7 +831,7 @@ Meilleur coup${NB}: ${m}`,
   },
 };
 
-const LANGS = { fi, en, de, fr };
+export const LANGS = { fi, en, de, fr };
 // Kielivalikon nimet kunkin kielen omalla kielellä.
 export const LANG_NAMES = { fi: 'Suomi', en: 'English', de: 'Deutsch', fr: 'Français' };
 const known = c => typeof c === 'string' && Object.hasOwn(LANGS, c);

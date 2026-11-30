@@ -4,6 +4,16 @@ Changes to the Anti-Backgammon board at https://tommihaa.github.io/anti-backgamm
 The version is shown next to the title. A new feature raises the middle number and a fix the
 last one.
 
+## [0.13.1] - 2026-11-30
+
+### Fixed
+
+- The board no longer jumps down while the page loads. The title row and the line under it
+  are now in place, in your language, before the page is first drawn. Before, they were
+  filled in only after the network had loaded, and the board moved when they appeared.
+- The network starts loading together with the page, so the board is ready a little sooner.
+- The page has a short description for search engines.
+
 ## [0.13.0] - 2026-11-28
 
 ### Added
