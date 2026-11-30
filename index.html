@@ -153,8 +153,11 @@
   .eval tr.played td:first-child { font-weight: bold; }
   /* Deco-laudan otsikkokirjasin Poiret One kuten DG Androidissa (Tommin tilaus 25.11.2026). SIL Open
      Font License 1.1, lisenssi fontit/OFL-PoiretOne.txt. Leipäteksti pysyy oletuksena, koska ohut
-     kirjasin ei kanna pitkää tekstiä. */
-  @font-face { font-family: 'Poiret One'; src: url('fontit/PoiretOne-Regular.ttf') format('truetype'); font-display: swap; }
+     kirjasin ei kanna pitkää tekstiä. Sivu lataa latinan merkkeihin rajatun WOFF2:n (21 KB, TTF 62 KB
+     siirtona, docs/AUDITOINTI-LIGHTHOUSE.md L4). Puuttuva merkki näkyy varakirjasimella. Rajaus
+     TTF:stä fonttoolsilla: pyftsubset PoiretOne-Regular.ttf --unicodes="U+0000-024F,U+02C6,U+02DA,
+     U+02DC,U+2000-206F,U+20AC,U+2122,U+2190-2193,U+2212" --layout-features='*' --flavor=woff2. */
+  @font-face { font-family: 'Poiret One'; src: url('fontit/PoiretOne-Regular.woff2') format('woff2'); font-display: swap; }
   body.deco h1, body.deco h2, body.deco h3, body.deco h4 { font-family: 'Poiret One', system-ui, sans-serif; letter-spacing: .04em; }
   .rollmap { border-collapse: collapse; margin-top: 10px; font-size: .75rem; font-family: ui-monospace, Consolas, monospace; }
   .rollmap caption { text-align: left; color: var(--muted); font-family: inherit; padding-bottom: 2px; }

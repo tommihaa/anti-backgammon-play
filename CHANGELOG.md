@@ -4,6 +4,13 @@ Changes to the Anti-Backgammon board at https://tommihaa.github.io/anti-backgamm
 The version is shown next to the title. A new feature raises the middle number and a fix the
 last one.
 
+## [0.13.2] - 2026-11-30
+
+### Changed
+
+- The Deco typeface loads faster: it is now a third of its former size. It contains the letters
+  of English, Finnish, German, French and other languages written in the Latin alphabet.
+
 ## [0.13.1] - 2026-11-30
 
 ### Fixed
