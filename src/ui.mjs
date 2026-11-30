@@ -91,6 +91,13 @@ const botLabel = (net = NET_FILE, p = ply) => `${NET_SHORT[net] ?? T.static.bot}
 // se on se, jolla peli pelattiin.
 const renamed = n => (typeof n === 'string' ? n.replace(/^(\S+)(?= \d+-ply$)/, m => NET_OLD_SHORT[m] ?? m) : n);
 const namesOf = x => (x?.names ? x.names.map(renamed) : [meName(), botLabel(x?.net ?? NET_FILE)]);
+// Tuodun ottelun pelaajat samoin: oma vienti tuotuna kantaa botin nimen, jolla peli pelattiin.
+function renameMatch(m) {
+  if (!m) return m;
+  m.players = m.players.map(renamed);
+  for (const g of m.games) if (g.players) g.players = g.players.map(renamed);
+  return m;
+}
 // Pelin äänet (src/aanet.mjs): kytkin oletuksena pois. off luettelee pois jätetyt äänet.
 const snd = { on: false, off: [] };
 { const saved = store.get('ab-aanet', {}); snd.on = saved?.on === true; snd.off = Array.isArray(saved?.off) ? saved.off : []; }
@@ -355,7 +362,7 @@ function fillGameSel() {
   for (const x of imported) {
     const o = document.createElement('option');
     o.value = `imp:${x.id}`;
-    o.textContent = T.importOption(x.players[0], x.players[1], new Date(x.when), x.kind === 'dmp' ? 1 : x.length || null);
+    o.textContent = T.importOption(renamed(x.players[0]), renamed(x.players[1]), new Date(x.when), x.kind === 'dmp' ? 1 : x.length || null);
     s.appendChild(o);
   }
   for (const x of played) if (x.when !== cur.when) add(String(x.when), x, false);
@@ -1132,28 +1139,28 @@ function countImported(x, d) {
 }
 
 // Otsikkorivi: versio nimen perässä ja kuvauksessa vastustajan verkko (Tommi 18.11.2026: verkko
-// oli Asetuksissa liian piilossa). Kutsutaan alussa ja kielen vaihtuessa.
+// oli Asetuksissa liian piilossa). Ulospäin verkon nimi on sukupolvi ja julkaiseva laudan versio
+// (Tommi 30.11.2026), joten otsikossa ei ole linkkiä. Kuvaus ja historia ovat Asetuksissa (netDetails). Kutsutaan alussa ja
+// kielen vaihtuessa.
 function fillHead() {
   $('ver').textContent = VERSION;
-  const sub = $('sub'), more = $('netMore');
+  const sub = $('sub');
   sub.textContent = '';
-  const link = document.createElement('button');
-  link.type = 'button';
-  link.className = 'linklike';
-  link.textContent = NET_SHORT[NET_FILE] ?? netLabel(NET_FILE);
-  link.title = T.netMoreHint;
-  link.setAttribute('aria-controls', 'netMore');
-  link.setAttribute('aria-expanded', String(!more.hidden));
-  link.addEventListener('click', () => {
-    more.hidden = !more.hidden;
-    link.setAttribute('aria-expanded', String(!more.hidden));
-  });
-  sub.append(`${T.static.sub} ${T.opponentLead} `, link, '.');
-  // Pitkä kuvaus ja historia (src/historia.mjs) linkin takana, koska ne ovat pitkiä.
-  more.textContent = '';
+  const name = document.createElement('span');
+  name.textContent = NET_SHORT[NET_FILE] ?? T.static.bot;
+  sub.append(`${T.static.sub} ${T.opponentLead} `, name, '.');
+}
+
+// Verkon kuvaus ja sukulinja (src/historia.mjs) Asetuksiin avattavan otsikon taakse, koska ne ovat
+// pitkiä. Tarkka versio näkyy vain täällä (Tommi 30.11.2026, Kaanon §4 › Nimet ulospäin).
+function netDetails() {
+  const more = document.createElement('details');
+  more.className = 'net-more';
+  const sum = document.createElement('summary');
+  sum.textContent = T.netHistoryTitle;
+  more.appendChild(sum);
   const h = netHistory(document.documentElement.lang);
   const p = (text, cls) => { const e = document.createElement('p'); e.textContent = text; if (cls) e.className = cls; more.appendChild(e); };
-  p(netLabel(NET_FILE));
   p(h.intro);
   for (const [title, rows] of [[h.line, h.lineage], [h.side, h.branches]]) {
     const head = document.createElement('h4');
@@ -1171,6 +1178,7 @@ function fillHead() {
     }
     more.append(head, ol);
   }
+  return more;
 }
 
 // Valitun pelin vienti itsenäiseksi HTML-sivuksi (src/vienti.mjs, Tommin tilaus 14.11.2026):
@@ -1184,7 +1192,8 @@ function exportGame() {
   const no = review ? review.gi + 1 : x.no ?? 1;
   const score = review ? [g.scores[review.h], g.scores[1 - review.h]] : x.score ?? [0, 0];
   const limit = review ? reviewLimit() : x.limit ?? null;
-  const net = netLabel(review ? review.net : x.net ?? NET_FILE);
+  // Vienti on ulospäin näkyvä, joten verkosta vain ulospäin näkyvä nimi (Tommi 30.11.2026).
+  const net = NET_SHORT[review ? review.net : x.net ?? NET_FILE] ?? T.static.bot;
   const plies = [...new Set(x.decisions.filter(d => d.r).map(d => d.ply ?? 0))].sort();
   const date = new Date();
   const info = [
@@ -1265,7 +1274,7 @@ function importAny(text) {
 // merkittynä kuten muutenkin (importMatch, stale). Pelattu peli lisätään pelattujen joukkoon.
 function importAnalysisFile(f) {
   if (f.source === 'import') {
-    const m = parseMatch(f.match.text);
+    const m = renameMatch(parseMatch(f.match.text));
     if (!m) { $('importMsg').textContent = T.importBad; return; }
     if (!review && game.phase === 'bot') { $('importMsg').textContent = T.reviewBusy; return; }
     const id = textId(f.match.text), old = imported.find(y => y.id === id);
@@ -2769,7 +2778,7 @@ $('editCancel').addEventListener('click', cancelEdit);
 const reviewGame = () => review.m.games[review.gi];
 
 function importMatch(text) {
-  const m = parseMatch(text);
+  const m = renameMatch(parseMatch(text));
   if (!m) { $('importMsg').textContent = T.importBad; return; }
   // Aseman linkissä ei ole nimiä: a-pelaaja on Pelaaja ja b-pelaaja linkin botti tai laudan botti.
   if (m.link) {
@@ -3156,7 +3165,7 @@ function fillLook() {
     p.textContent = text;
     box.appendChild(p);
   }
-  box.append(engLabel, engIn, engState, engNote);
+  box.append(netDetails(), engLabel, engIn, engState, engNote);
   const nameLabel = document.createElement('label');
   nameLabel.htmlFor = 'myName';
   nameLabel.textContent = T.nameLabel;

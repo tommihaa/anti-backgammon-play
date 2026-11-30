@@ -6,12 +6,15 @@
 // s on rivin tila: 'up' luku nousi ja verkko eteni, 'held' verkko eteni tasoissa edeltäjänsä kanssa
 // opettajaksi tai pohjaksi, 'not' luku ei noussut eikä verkko edennyt.
 
-// Laudan verkon lyhyt nimi botin nimeen. Avain on verkon tiedosto.
-export const NET_SHORT = { 'verkot/jatko-raw-g4-p3000.json': 'g4-ft' };
+// Laudan verkon lyhyt nimi botin nimeen ja otsikkoriville. Avain on verkon tiedosto. Ulospäin nimi on
+// sukupolvi ja laudan versio, joka julkaisi verkon (Tommi 30.11.2026, Kaanon §4 › Nimet ulospäin).
+// Uusi laudan verkko saa sen version numeron, jossa se julkaistaan. Tarkka versio näkyy vain Asetuksissa.
+export const NET_SHORT = { 'verkot/jatko-raw-g4-p3000.json': 'g4-0.1.0' };
 // Saman verkon aiemmat lyhyet nimet. Peli tallentaa botin nimen alkaessaan, joten ennen nimen vaihtoa
 // pelatussa pelissä on vanha nimi (Tommin havainto 26.11.2026: g4-jatko ja g4-ft näyttivät eri
-// verkoilta). Vanha nimi näytetään nykyisellä. Lista vain kasvaa.
-export const NET_OLD_SHORT = { 'g4-jatko': 'g4-ft' };
+// verkoilta). Vanha nimi näytetään nykyisellä. Lista vain kasvaa, ja jokainen vanha nimi osoittaa
+// suoraan nykyiseen.
+export const NET_OLD_SHORT = { 'g4-jatko': 'g4-0.1.0', 'g4-ft': 'g4-0.1.0' };
 // Verkon kirjain aseman linkissä (src/tuonti.mjs). Lista vain kasvaa: vanhan linkin kirjain ei saa
 // vaihtaa merkitystä, kun laudan verkko vaihtuu.
 export const NET_CODE = { 'verkot/jatko-raw-g4-p3000.json': 'a' };

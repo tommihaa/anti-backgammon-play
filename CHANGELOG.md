@@ -4,6 +4,19 @@ Changes to the Anti-Backgammon board at https://tommihaa.github.io/anti-backgamm
 The version is shown next to the title. A new feature raises the middle number and a fix the
 last one.
 
+## [0.13.3] - 2026-11-30
+
+### Changed
+
+- The bot's network is now called g4-0.1.0: generation 4, published in board version 0.1.0. It
+  came to the board on 7 November, before the board had version numbers, and 0.1.0 covers
+  everything published since 1 November. A new network will carry the version that publishes it.
+  Its training details (g4-ft, fine-tuned) are shown only in the network history.
+- The network history moved from the link in the line under the title to Settings > Playing,
+  under Network history. The line under the title names the network without a link.
+- A game export names the network as g4-0.1.0 instead of describing its training.
+- Imported matches whose bot was called g4-ft or g4-jatko show it as g4-0.1.0.
+
 ## [0.13.2] - 2026-11-30
 
 ### Changed
