@@ -4,6 +4,16 @@ Changes to the Anti-Backgammon board at https://tommihaa.github.io/anti-backgamm
 The version is shown next to the title. A new feature raises the middle number and a fix the
 last one.
 
+## [0.14.0] - 2026-12-01
+
+### Changed
+
+- When you start dragging a checker, it now lifts off its point and follows the pointer. The
+  checker left behind fades, the one under the pointer is solid and casts a shadow, and the
+  pointer turns into a grabbing hand. Before, a faint copy appeared while the checker stayed in
+  place, so it was hard to see that a drag had begun. A short click still moves the checker by
+  one die as before.
+
 ## [0.13.3] - 2026-11-30
 
 ### Changed

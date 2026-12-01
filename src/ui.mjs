@@ -1947,24 +1947,29 @@ function grain(x, y, w, h, color, seed) {
 }
 
 // Nappula: täyttö, reuna (Decossa kultarengas ja oman nappulan emali-inlay) ja valinnainen luku.
-function checker(cx, cy, paint, label) {
+// Nappula on oma ryhmänsä, jotta raahaus voi nostaa sen pois pinosta (drawGhost).
+function checker(cx, cy, paint, label, parent = svg) {
+  const g = el('g', {}, parent);
   const ring = paint.ring ?? OUTLINE;
-  el('circle', { cx, cy, r: R - 0.75, fill: paint.fill, stroke: paint.inlay ?? ring, 'stroke-width': 1.5 });
+  el('circle', { cx, cy, r: R - 0.75, fill: paint.fill, stroke: paint.inlay ?? ring, 'stroke-width': 1.5 }, g);
   if (paint.inlay) {
-    el('circle', { cx, cy, r: R - 2.6, fill: 'none', stroke: ring, 'stroke-width': 1.5 });
-    el('circle', { cx, cy, r: R - 4, fill: 'none', stroke: paint.inlay, 'stroke-width': 0.8 });
+    el('circle', { cx, cy, r: R - 2.6, fill: 'none', stroke: ring, 'stroke-width': 1.5 }, g);
+    el('circle', { cx, cy, r: R - 4, fill: 'none', stroke: paint.inlay, 'stroke-width': 0.8 }, g);
   }
-  if (label) text(cx, cy + 0.5, label, { 'font-size': K * 0.45, 'font-weight': 'bold', fill: paint.on });
+  if (label) text(cx, cy + 0.5, label, { 'font-size': K * 0.45, 'font-weight': 'bold', fill: paint.on }, g);
+  return g;
 }
 
 // Pino kiilan kannasta kärkeä kohti. Luku tulee näkyviin heti kun pinossa on yli viisi
-// (docs/UI.md, Tommin havainto 8.8.2026).
+// (docs/UI.md, Tommin havainto 8.8.2026). Palauttaa ylimmän näkyvän nappulan.
 function stack(cx, top, n, paint) {
   const shown = Math.min(n, CHECKERS_APART);
+  let g = null;
   for (let k = 0; k < shown; k++) {
     const cy = top ? TOP + R + k * K : BOTTOM - R - k * K;
-    checker(cx, cy, paint, k === shown - 1 && n > CHECKERS_APART ? String(n) : '');
+    g = checker(cx, cy, paint, k === shown - 1 && n > CHECKERS_APART ? String(n) : '');
   }
+  return g;
 }
 
 const DIE_PIPS = {
@@ -2226,13 +2231,24 @@ function dragPath(from, to) {
   }
   return best;
 }
+// Raahauksen alkaessa nappula irtoaa pinosta: lähtöpisteen ylin nappula himmenee ja täysi
+// nappula varjoineen seuraa osoitinta hieman suurennettuna (Tommi 1.12.2026: "nappula jotenkin
+// kytkeytyy kursoriin"). Himmennys asetetaan joka liikkeellä, koska piirto voi tapahtua kesken.
 function drawGhost(ev) {
   svg.querySelector('[data-ghost]')?.remove();
   if (!drag?.moved) return;
+  svg.querySelector(`[data-lift="${drag.from}"]`)?.setAttribute('opacity', 0.3);
+  document.body.classList.add('checker-drag');
   const [x, y] = svgPoint(ev);
   const L = boardLook(prefs.style, isDark());
-  const g = el('g', { 'pointer-events': 'none', 'data-ghost': '', opacity: 0.85 });
-  el('circle', { cx: x, cy: y, r: R - 0.75, fill: L.self.fill, stroke: L.self.inlay ?? L.self.ring ?? OUTLINE, 'stroke-width': 1.5 }, g);
+  const g = el('g', { 'pointer-events': 'none', 'data-ghost': '', style: 'filter: drop-shadow(0 3px 4px rgba(0,0,0,.45))' });
+  const lifted = el('g', { transform: `translate(${x} ${y}) scale(1.12) translate(${-x} ${-y})` }, g);
+  checker(x, y, L.self, '', lifted);
+}
+function endDrag() {
+  svg.querySelector('[data-ghost]')?.remove();
+  svg.querySelector('[data-lift][opacity]')?.removeAttribute('opacity');
+  document.body.classList.remove('checker-drag');
 }
 svg.addEventListener('pointerdown', ev => {
   if (ev.button !== 0 || edit || viewing() || game.over || game.turn !== 0 || game.phase !== 'move') return;
@@ -2255,7 +2271,7 @@ document.addEventListener('pointerup', ev => {
   const d = drag;
   drag = null;
   if (!d?.moved) return;
-  svg.querySelector('[data-ghost]')?.remove();
+  endDrag();
   // Raahauksen päättävä klikkaus ei saa siirtää nappulaa uudelleen nopan verran.
   dragEnded = true;
   setTimeout(() => { dragEnded = false; }, 0);
@@ -2268,7 +2284,7 @@ document.addEventListener('pointerup', ev => {
     if (game.phase !== 'move' || game.turn !== 0) break;
   }
 });
-document.addEventListener('pointercancel', () => { drag = null; svg.querySelector('[data-ghost]')?.remove(); });
+document.addEventListener('pointercancel', () => { drag = null; endDrag(); });
 
 function render() {
   // Valitun rivin asema piirretään näyttöoliosta. Peli itse jatkuu taustalla ennallaan.
@@ -2303,10 +2319,11 @@ function drawBoard() {
     el('polygon', { points: `${x},${baseY} ${x + COL},${baseY} ${cx},${tipY}`, fill: i % 2 ? L.wedgeOdd : L.wedgeEven });
     numEls[i] = text(cx, top ? PAD + NUM / 2 : BOTTOM + NUM / 2, String(i), { 'font-size': 13, fill: NUMBER_INK, opacity: 0.8, ...decoFont() });
     if (game.lastBot.includes(i)) el('rect', { x: x + 6, y: top ? TOP - 5 : BOTTOM + 1, width: COL - 12, height: 4, rx: 2, fill: 'var(--last)' });
-    if (s[0][i] > 0) stack(cx, top, s[0][i], L.self);
+    const own = s[0][i] > 0 ? stack(cx, top, s[0][i], L.self) : null;
     const o = s[1][25 - i];
     if (o > 0) stack(cx, top, o, L.opp);
     if (sources.has(i)) {
+      own?.setAttribute('data-lift', i);
       const n = Math.min(s[0][i], CHECKERS_APART) - 1;
       el('circle', { cx, cy: top ? TOP + R + n * K : BOTTOM - R - n * K, r: R + 1.5, fill: 'none', stroke: 'var(--hl)', 'stroke-width': 3 });
     }
@@ -2340,15 +2357,20 @@ function drawBoard() {
 
   // Muurin nappula on sillä puolella jonne se on menossa: oma ylhäällä botin kotialueen
   // puolella, botin alhaalla. Pino alkaa keskikaistan reunasta (docs/UI.md, 6.9.2026).
+  // Palauttaa keskikaistaa lähimmän nappulan, jota korostus osoittaa ja raahaus nostaa.
   const barStack = (n, paint, up) => {
     const shown = Math.min(n, 3);
+    let first = null;
     for (let k = 0; k < shown; k++) {
       const cy = up ? MID - BAND / 2 - R - k * K : MID + BAND / 2 + R + k * K;
-      checker(bx, cy, paint, k === shown - 1 && n > shown ? String(n) : '');
+      const g = checker(bx, cy, paint, k === shown - 1 && n > shown ? String(n) : '');
+      first ??= g;
     }
+    return first;
   };
-  barStack(s[0][BAR], L.self, true);
+  const ownBar = barStack(s[0][BAR], L.self, true);
   barStack(s[1][BAR], L.opp, false);
+  if (sources.has(BAR)) ownBar?.setAttribute('data-lift', BAR);
   if (sources.has(BAR)) el('circle', { cx: bx, cy: MID - BAND / 2 - R, r: R + 1.5, fill: 'none', stroke: 'var(--hl)', 'stroke-width': 3 });
   const barHit = el('rect', { x: X(BAR_X, COL), y: TOP, width: COL, height: MID - TOP, fill: 'transparent', class: sources.has(BAR) ? 'pt' : null, 'data-point': BAR });
   barHit.addEventListener('click', () => clickSpot(BAR));
