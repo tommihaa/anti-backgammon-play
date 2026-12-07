@@ -4,6 +4,20 @@ Changes to the Anti-Backgammon board at https://tommihaa.github.io/anti-backgamm
 The version is shown next to the title. A new feature raises the middle number and a fix the
 last one.
 
+## [0.17.0] - 2026-12-07
+
+### Changed
+
+- The bot has a new network, g4-0.17.0. It is the previous network g4-0.1.0 trained further by
+  playing 100,000 games against itself with draw offers. Against g4-0.1.0 it got 46.8% of the
+  penalty points in 40,000 games, so it is somewhat stronger. Settings > Playing describes it and
+  shows it in the network's history. Games saved earlier keep the old name.
+- The new network's win estimates were too high, so they are now calibrated before the bot
+  decides on the cube or on a draw. The calibrated estimate is also the win chance shown on the
+  board. The bot still doubles at 75% and takes at 20%, and these thresholds were measured again
+  for the new network.
+- The bot's draw offers and answers use a table measured again with the new network.
+
 ## [0.16.0] - 2026-12-07
 
 ### Added

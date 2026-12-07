@@ -9,7 +9,7 @@
 // Laudan verkon lyhyt nimi botin nimeen ja otsikkoriville. Avain on verkon tiedosto. Ulospäin nimi on
 // sukupolvi ja laudan versio, joka julkaisi verkon (Tommi 30.11.2026, Kaanon §4 › Nimet ulospäin).
 // Uusi laudan verkko saa sen version numeron, jossa se julkaistaan. Tarkka versio näkyy vain Asetuksissa.
-export const NET_SHORT = { 'verkot/jatko-raw-g4-p3000.json': 'g4-0.1.0' };
+export const NET_SHORT = { 'verkot/jatko-raw-g4-p3000.json': 'g4-0.1.0', 'verkot/raja-itsepeli/s14-kal.json': 'g4-0.17.0' };
 // Saman verkon aiemmat lyhyet nimet. Peli tallentaa botin nimen alkaessaan, joten ennen nimen vaihtoa
 // pelatussa pelissä on vanha nimi (Tommin havainto 26.11.2026: g4-jatko ja g4-ft näyttivät eri
 // verkoilta). Vanha nimi näytetään nykyisellä. Lista vain kasvaa, ja jokainen vanha nimi osoittaa
@@ -17,7 +17,7 @@ export const NET_SHORT = { 'verkot/jatko-raw-g4-p3000.json': 'g4-0.1.0' };
 export const NET_OLD_SHORT = { 'g4-jatko': 'g4-0.1.0', 'g4-ft': 'g4-0.1.0' };
 // Verkon kirjain aseman linkissä (src/tuonti.mjs). Lista vain kasvaa: vanhan linkin kirjain ei saa
 // vaihtaa merkitystä, kun laudan verkko vaihtuu.
-export const NET_CODE = { 'verkot/jatko-raw-g4-p3000.json': 'a' };
+export const NET_CODE = { 'verkot/jatko-raw-g4-p3000.json': 'a', 'verkot/raja-itsepeli/s14-kal.json': 'b' };
 
 const LINE = {
   fi: [
@@ -28,7 +28,8 @@ const LINE = {
     ['g2', '30.10.2026', 'up', 'Opettajana g1 2-plyllä. Sai 42 % rangaistuspisteistä opettajaa vastaan ja 43 % td-featia vastaan. Ensimmäinen pelkän aseman verkko, joka voitti periaateverkon. Laudan vastustaja 30.10.'],
     ['g3', '31.10.–3.11.2026', 'up', 'Opettajana g2 3-plyllä, 30 opetuskierrosta. Sai 39 % rangaistuspisteistä opettajaa vastaan.'],
     ['g4', '4.11.2026', 'held', 'Opettajana g3 3-plyllä. Sai 48,5 % rangaistuspisteistä opettajaa vastaan 2000 pelissä eli pääsi tasolle. Siitä tuli jatko-opetuksen pohja.'],
-    ['g4-ft', '6.11.2026', 'up', 'g4:n opetusta jatkettiin (englanniksi fine-tuned, lyhenne ft) 60 000 tallennetulla asemalla ja 3000 viimeistelykerralla. Voittaa g3:n otteluista rajaan 7 69 % 0-plyllä ja 66 % 2-plyllä. Laudan verkko 6.11.2026 alkaen.'],
+    ['g4-ft', '6.11.2026', 'up', 'g4:n opetusta jatkettiin (englanniksi fine-tuned, lyhenne ft) 60 000 tallennetulla asemalla ja 3000 viimeistelykerralla. Voittaa g3:n otteluista rajaan 7 69 % 0-plyllä ja 66 % 2-plyllä. Laudan verkko 6.11.–7.12.2026.'],
+    ['g4-td', '7.12.2026', 'up', 'g4-ft:n opetusta jatkettiin TD-itsepelillä: 100 000 peliä tasapelitarjouksen kanssa 15 siemenellä. Paras sai g4-ft:tä vastaan 46,8 % rangaistuspisteistä 40 000 uudessa pelissä. Sen arviot olivat liian suuria, joten ne kalibroitiin ennen kuutiopäätöksiä. Laudan verkko 7.12.2026 alkaen.'],
   ],
   en: [
     ['Rule bots', '25 Oct 2026', 'up', 'A hand-written evaluation: pip difference and the price of a borne-off checker. Depth 2, which counts the opponent\'s forced moves, beat depth 1: 42 vs. 358 penalty points.'],
@@ -38,7 +39,8 @@ const LINE = {
     ['g2', '30 Oct 2026', 'up', 'g1 at 2-ply as the teacher. It got 42% of the penalty points against the teacher and 43% against td-feat. The first board-only network to beat the principle network. The board\'s opponent from 30 October.'],
     ['g3', '31 Oct to 3 Nov 2026', 'up', 'g2 at 3-ply as the teacher, 30 training rounds. It got 39% of the penalty points against the teacher.'],
     ['g4', '4 Nov 2026', 'held', 'g3 at 3-ply as the teacher. It got 48.5% of the penalty points against the teacher in 2000 games, so it reached its level. It became the base for further training.'],
-    ['g4-ft', '6 Nov 2026', 'up', 'g4 was fine-tuned ("ft"): its training was continued on 60,000 stored positions with 3000 fine-tuning passes. It wins 69% of matches to 7 against g3 at 0-ply and 66% at 2-ply. The board\'s network since 6 November 2026.'],
+    ['g4-ft', '6 Nov 2026', 'up', 'g4 was fine-tuned ("ft"): its training was continued on 60,000 stored positions with 3000 fine-tuning passes. It wins 69% of matches to 7 against g3 at 0-ply and 66% at 2-ply. The board\'s network from 6 November to 7 December 2026.'],
+    ['g4-td', '7 Dec 2026', 'up', 'g4-ft was trained further by TD self-play: 100,000 games with draw offers, on 15 seeds. The best got 46.8% of the penalty points against g4-ft in 40,000 new games. Its estimates were too high, so they were calibrated before cube decisions. The board\'s network since 7 December 2026.'],
   ],
   de: [
     ['Regelbots', '25.10.2026', 'up', 'Eine von Hand geschriebene Bewertung: Pip-Differenz und der Preis eines abgetragenen Steins. Tiefe 2, die die Zwangszüge des Gegners berechnet, schlug Tiefe 1: 42 zu 358 Strafpunkte.'],
@@ -48,7 +50,8 @@ const LINE = {
     ['g2', '30.10.2026', 'up', 'g1 mit 2-ply als Lehrer. 42 % der Strafpunkte gegen den Lehrer und 43 % gegen td-feat. Das erste Netz nur mit der Stellung als Eingabe, das das Prinzipiennetz schlug. Gegner auf dem Brett ab 30.10.'],
     ['g3', '31.10.–3.11.2026', 'up', 'g2 mit 3-ply als Lehrer, 30 Trainingsrunden. 39 % der Strafpunkte gegen den Lehrer.'],
     ['g4', '4.11.2026', 'held', 'g3 mit 3-ply als Lehrer. 48,5 % der Strafpunkte gegen den Lehrer in 2000 Spielen, also auf dessen Niveau. Es wurde die Grundlage für das Weitertraining.'],
-    ['g4-ft', '6.11.2026', 'up', 'Das Training von g4 wurde (englisch fine-tuned, daher „ft“) mit 60.000 gespeicherten Stellungen und 3000 Feinabstimmungsdurchläufen fortgesetzt. Es gewinnt gegen g3 69 % der Matches bis 7 mit 0-ply und 66 % mit 2-ply. Netz des Bretts seit 6.11.2026.'],
+    ['g4-ft', '6.11.2026', 'up', 'Das Training von g4 wurde (englisch fine-tuned, daher „ft“) mit 60.000 gespeicherten Stellungen und 3000 Feinabstimmungsdurchläufen fortgesetzt. Es gewinnt gegen g3 69 % der Matches bis 7 mit 0-ply und 66 % mit 2-ply. Netz des Bretts vom 6.11. bis 7.12.2026.'],
+    ['g4-td', '7.12.2026', 'up', 'g4-ft wurde mit TD-Selbstspiel weitertrainiert: 100.000 Spiele mit Remisangeboten auf 15 Seeds. Das beste bekam gegen g4-ft 46,8 % der Strafpunkte in 40.000 neuen Spielen. Seine Schätzungen waren zu hoch, daher wurden sie vor den Würfelentscheidungen kalibriert. Netz des Bretts seit 7.12.2026.'],
   ],
   fr: [
     ['Bots à règles', '25/10/2026', 'up', 'Une évaluation écrite à la main : écart de pips et prix d\'une dame sortie. La profondeur 2, qui calcule les coups forcés de l\'adversaire, a battu la profondeur 1 : 42 contre 358 points de pénalité.'],
@@ -58,7 +61,8 @@ const LINE = {
     ['g2', '30/10/2026', 'up', 'g1 à 2-ply comme professeur. 42 % des points de pénalité contre le professeur et 43 % contre td-feat. Le premier réseau sans caractéristiques à battre le réseau à principes. Adversaire du plateau à partir du 30/10.'],
     ['g3', '31/10–3/11/2026', 'up', 'g2 à 3-ply comme professeur, 30 tours d\'entraînement. 39 % des points de pénalité contre le professeur.'],
     ['g4', '4/11/2026', 'held', 'g3 à 3-ply comme professeur. 48,5 % des points de pénalité contre le professeur en 2000 parties : il a atteint son niveau. Il est devenu la base de l\'entraînement prolongé.'],
-    ['g4-ft', '6/11/2026', 'up', 'L\'entraînement de g4 a été prolongé (en anglais fine-tuned, d\'où « ft ») sur 60 000 positions enregistrées avec 3000 passes d\'affinage. Il gagne 69 % des matchs en 7 contre g3 à 0-ply et 66 % à 2-ply. Réseau du plateau depuis le 6/11/2026.'],
+    ['g4-ft', '6/11/2026', 'up', 'L\'entraînement de g4 a été prolongé (en anglais fine-tuned, d\'où « ft ») sur 60 000 positions enregistrées avec 3000 passes d\'affinage. Il gagne 69 % des matchs en 7 contre g3 à 0-ply et 66 % à 2-ply. Réseau du plateau du 6/11 au 7/12/2026.'],
+    ['g4-td', '7/12/2026', 'up', 'g4-ft a été entraîné plus longtemps en auto-jeu TD : 100 000 parties avec propositions de nulle, sur 15 graines. Le meilleur a pris 46,8 % des points de pénalité contre g4-ft en 40 000 nouvelles parties. Ses estimations étaient trop élevées : elles ont été calibrées avant les décisions de videau. Réseau du plateau depuis le 7/12/2026.'],
   ],
 };
 

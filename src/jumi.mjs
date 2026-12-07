@@ -58,16 +58,18 @@ export function stuck(st, { stallRows = STALL_ROWS, bandRows = BAND_ROWS, minRow
 }
 
 // Toteutunut equity vuorossa olevan näkökulmasta (poistuminen ensin −1, vastustaja ensin +1,
-// tasapeli 0) arvion ja jäljellä olevien rivien mukaan. Lähde tulokset/jumi-jatko-raw-g4-p3000.txt
-// (ehto eteneminen:100, 15 000 itsepeliä). Pisteet ovat lokeron keskimääräinen arvio ja equity.
-// Lokeroiden välillä interpoloidaan suoraan ja ääripäiden ulkopuolella käytetään ääripäätä.
-// Kaistat vaihtuvat porrastetusti, kuten kaanonin hyväksymisrajat on kuvattu. Yli 200 jäljellä
-// olevaa riviä ei mitattu, koska etenemisehto laukeaa aikaisintaan rivillä 100, joten niille
-// käytetään kaistaa 101–200 (Kaanon §2.8).
+// tasapeli 0) arvion ja jäljellä olevien rivien mukaan. Lähde tulokset/jumi-raja-itsepeli-s14-kal.txt
+// (laudan verkko s14-kal ja sen kalibroitu arvio, ehto eteneminen:100, 15 000 itsepeliä, 7.12.2026).
+// Pisteet ovat lokeron keskimääräinen arvio ja equity. Lokeroiden välillä interpoloidaan suoraan ja
+// ääripäiden ulkopuolella käytetään ääripäätä. Ääripäiden lokerot eivät ole kasvavia, koska niissä on
+// jumissa olevia pelejä, jotka päättyvät tasapeliin. Päätökset tehdään equityn ±0,02 kohdalla
+// keskikaistalla, joten ääripäät eivät vaikuta niihin. Kaistat vaihtuvat porrastetusti, kuten kaanonin
+// hyväksymisrajat on kuvattu. Yli 200 jäljellä olevaa riviä ei mitattu, koska etenemisehto laukeaa
+// aikaisintaan rivillä 100, joten niille käytetään kaistaa 101–200 (Kaanon §2.8).
 const CALIBRATION = [
-  { maxLeft: 50, pts: [[0.035, -0.303], [0.157, -0.177], [0.250, -0.082], [0.351, -0.020], [0.449, -0.020], [0.550, 0.019], [0.648, 0.019], [0.748, 0.080], [0.840, 0.171], [0.963, 0.309]] },
-  { maxLeft: 100, pts: [[0.035, -0.825], [0.156, -0.595], [0.251, -0.366], [0.351, -0.209], [0.449, -0.110], [0.552, 0.104], [0.649, 0.202], [0.748, 0.372], [0.844, 0.579], [0.965, 0.825]] },
-  { maxLeft: Infinity, pts: [[0.033, -0.982], [0.155, -0.768], [0.252, -0.518], [0.349, -0.341], [0.449, -0.127], [0.550, 0.115], [0.651, 0.329], [0.747, 0.519], [0.844, 0.761], [0.967, 0.982]] },
+  { maxLeft: 50, pts: [[0.041, -0.122], [0.149, -0.129], [0.248, -0.081], [0.348, -0.048], [0.450, -0.024], [0.550, 0.026], [0.652, 0.058], [0.749, 0.079], [0.848, 0.116], [0.955, 0.123]] },
+  { maxLeft: 100, pts: [[0.042, -0.482], [0.151, -0.566], [0.251, -0.382], [0.350, -0.248], [0.449, -0.071], [0.550, 0.064], [0.650, 0.248], [0.748, 0.400], [0.849, 0.550], [0.955, 0.486]] },
+  { maxLeft: Infinity, pts: [[0.043, -0.789], [0.150, -0.677], [0.250, -0.480], [0.349, -0.291], [0.448, -0.111], [0.551, 0.115], [0.649, 0.303], [0.748, 0.475], [0.848, 0.674], [0.955, 0.790]] },
 ];
 
 export const rowsLeft = half => DRAW_ROWS - rowOf(half);

@@ -185,10 +185,28 @@ export function netBot(net, ply = 0, keep = 5) {
   };
 }
 
+// Verkon arvion kalibrointi (Kaanon/Anti-Backgammon mittaukset/06 › Portti ehdokkaalle raja-itsepeli-s14).
+// Jos verkon tiedostossa on kenttä kalibrointi = { pisteet: [[raaka, toteutunut], ...] }, niin
+// voittotodennäköisyys interpoloidaan pisteiden välillä raa'asta arviosta w. Pisteet ovat (0, 0) … (1, 1) ja
+// kasvavia. Sovitus: src/kalibroi.mjs liitä. Muunnos on kasvava, joten se ei muuta siirtojen järjestystä.
+// Se vaikuttaa vain kuutioon, tasapelitarjoukseen ja näytettyyn voittotodennäköisyyteen.
+export function calibrate(net, w) {
+  const pts = net.kalibrointi?.pisteet;
+  if (!pts) return w;
+  for (let i = 1; i < pts.length; i++) {
+    const [x1, y1] = pts[i];
+    if (w <= x1) {
+      const [x0, y0] = pts[i - 1];
+      return x1 > x0 ? y0 + (y1 - y0) * (w - x0) / (x1 - x0) : y1;
+    }
+  }
+  return pts[pts.length - 1][1];
+}
+
 // Verkon kuutiopäätökset: vuorossa olevan p voittotodennäköisyys on 1 − vastustajan arvio
-// asemasta, jonka vastustaja on juuri jättänyt.
+// asemasta, jonka vastustaja on juuri jättänyt, kalibroituna.
 export function netCube(net) {
-  const winProb = (s, p) => 1 - value(net, s, 1 - p);
+  const winProb = (s, p) => calibrate(net, 1 - value(net, s, 1 - p));
   return {
     winProb,
     double: (s, p, cube) => mayDouble(cube, p) && winProb(s, p) >= DOUBLE_POINT,
