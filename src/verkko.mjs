@@ -13,6 +13,7 @@
 
 import { BAR, OFF, pips, legalPlays, exited, ROLLS } from './engine.mjs';
 import { mayDouble, DOUBLE_POINT, TAKE_POINT } from './kuutio.mjs';
+import { fastEval } from './arvio-wasm.mjs';
 
 // mines = true: yksinäinen nappula 1–2-pisteellä on miina eikä haudattu (periaatteet2).
 function buriedOf(a, mines) {
@@ -90,7 +91,13 @@ export function forward(net, x, h = new Float64Array(net.hidden)) {
   return { y: sigmoid(o), h };
 }
 
+// Nopea arvio (src/arvio-wasm.mjs) on vain verkoilla, joiden painot eivät enää muutu. Se on
+// WeakMapissa eikä verkon kenttänä, jotta Object.assign tai toJSON ei kopioi sitä toiseen verkkoon.
+const fast = new WeakMap();
+
 export function value(net, s, p) {
+  const f = fast.get(net);
+  if (f) { encode(s, p, net.kind, f.x); return f.run(); }
   return forward(net, encode(s, p, net.kind)).y;
 }
 
@@ -98,10 +105,19 @@ export function toJSON(net) {
   return JSON.stringify({ ...net, w1: [...net.w1], b1: [...net.b1], w2: [...net.w2] });
 }
 
-export function fromJSON(text) {
+// Ladattu verkko saa nopean arvion, joka kopioi painot latauksen hetkellä. Koulutettava verkko
+// ladataan { train: true }:lla, koska nopea arvio ei näkisi painojen muutoksia
+// (test/arvio.test.mjs valvoo tätä tiedostoissa, jotka kirjoittavat painoihin).
+export function fromJSON(text, { train = false } = {}) {
   const o = JSON.parse(text);
-  return { ...o, w1: Float64Array.from(o.w1), b1: Float64Array.from(o.b1), w2: Float64Array.from(o.w2) };
+  const net = { ...o, w1: Float64Array.from(o.w1), b1: Float64Array.from(o.b1), w2: Float64Array.from(o.w2) };
+  if (!train) fast.set(net, fastEval(net));
+  return net;
 }
+
+// Kertoo, käyttääkö verkon arvio WebAssemblyä (true), JavaScriptin nopeaa arviota (false)
+// vai tavallista forwardia (null).
+export const fastKind = net => (fast.has(net) ? fast.get(net).wasm : null);
 
 // n-ply-arviot (gnubg:n nimitys): p on juuri siirtänyt asemaan s. Vastustaja heittää kaikki 21
 // heittoa ja valitsee siirtonsa verkon 0-ply-arviolla, minkä jälkeen syntynyt asema arvioidaan

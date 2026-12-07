@@ -17,6 +17,16 @@
 //   drawoffer                → accept | decline (vastaaja on se, joka EI ole vuorossa)
 //   eval                     → eval win <P(vuorossa oleva voittaa)>
 //   quit                     lopettaa
+// BGAP 1 (bgbotarena.net/developers/protocol, Kaanon §5 kohta 9 › BGAP-yhteensopivuus): ensimmäinen
+// rivi bgap 1 vaihtaa moottorin BGAP-tilaan. Siinä komennot ovat
+//   bgap 1                   → id name …, id version …, id maxmatch 7, id variant anti-backgammon,
+//                              id rules …, option-rivit, bgapok
+//   setoption NIMI ARVO      (plies, threads, drawoffers; myös UCI-muoto name N value V)
+//   position XGID=X [half H] päättäjä on aina X, vuorokenttä 1
+//   go move                  → move <siirto>
+//   go cube                  → double | nodouble | draw (draw vain asetuksella drawoffers true)
+//   go take                  → take | pass
+//   go draw                  → accept | decline (laajennus: X vastaa, tarjoaja O on vuorossa)
 // Tuntematon tai virheellinen komento → error <komento> <selitys>. Siirto kirjoitetaan siirtäjän
 // numeroinnissa noppa kerrallaan (24/18 13/11, bar/22, 6/off, lyönti merkitään *:llä).
 // Toisto (n) on sallittu jäsennyksessä, esimerkiksi 13/11(2).
@@ -27,10 +37,22 @@ import { toXGID, fromXGID } from './xgid.mjs';
 import { netBot, netCube } from './verkko.mjs';
 import { tablePolicy } from './kuutio.mjs';
 import { newStall, observe, stuck, botOffers, botAccepts } from './jumi.mjs';
+import { VERSION } from './versio.mjs';
 
 export const PROTOCOL = 1;
 // Sääntöversio nimeää ANTI-BACKGAMMON.md:n §2:n tilan. Uusi nimi, kun sääntö muuttuu.
 export const RULES = 'anti-backgammon-2026-11';
+export const VARIANT = 'anti-backgammon';
+// Pisin ottelu, jonka moottori pelaa: kuution voittotaulukko on mitattu enintään 7 pisteen rajaan.
+export const MAXMATCH = 7;
+
+// BGAP-aseman rivi: päättäjä q on X, joten lauta, pisteet ja kuution omistaja käännetään hänen
+// näkökulmaansa ja vuoro on aina X. Puolisiirrot tulevat laajennuksena perään.
+export function bgapPositionLine(g, q, half) {
+  const f = x => (q === 0 ? x : [x[1], x[0]]);
+  const owner = g.cube.owner === -1 ? -1 : g.cube.owner === q ? 0 : 1;
+  return `position ${toXGID({ ...g, s: f(g.s), pen: f(g.pen), cube: { ...g.cube, owner }, turn: 0 })} half ${half}`;
+}
 
 // Siirron merkintä: osasiirrot suurimmasta lähtöpisteestä alkaen, kuten src/analyysi.mjs notation.
 export function formatMove(base, p, moves) {
@@ -75,61 +97,111 @@ export const splitLine = line => {
 // Rivi päättää vastauksen, jos se ei ole id-, option- tai info-rivi.
 export const isFinal = line => !/^(id|option|info)\b/.test(line);
 // Komennot, joihin tulee vastaus. Silta ja asiakas laskevat niistä odotettavat vastaukset.
-export const ANSWERED = new Set(['abg', 'isready', 'move', 'cube', 'drawoffer', 'eval']);
+export const ANSWERED = new Set(['abg', 'bgap', 'isready', 'move', 'cube', 'drawoffer', 'eval', 'go']);
 
 // Oman moottorin komentokäsittelijä. net on src/verkko.mjs:n verkko. Palauttaa funktion, joka
 // ottaa komentorivin ja palauttaa vastausrivit. Siirron tasapelit ratkaistaan ensimmäisellä
 // parhaalla, joten moottori on deterministinen.
 export function createEngine(net, { ply = 0, name = 'Anti-Backgammon', author = 'tommihaa' } = {}) {
-  const opts = { ply };
+  const opts = { ply, drawoffers: false };
   const bots = {};
   const policy = netCube(net);
-  let pos = null, half = 0, stall = newStall(), lastHalf = -1;
+  let pos = null, half = 0, stall = newStall(), lastHalf = -1, bgap = false;
   const first = () => 0;
   const cubeOf = g => (g.limit ? tablePolicy(policy, { away: g.pen.map(x => g.limit - x), crawford: g.crawford }) : policy);
+  const setPly = x => { if (Number.isInteger(x) && x >= 0 && x <= 3) opts.ply = x; };
+  const bestMove = () => {
+    bots[opts.ply] ??= netBot(net, opts.ply);
+    const p = pos.turn;
+    return formatMove(pos.s, p, bots[opts.ply](pos.s, p, pos.dice[0], pos.dice[1], first).moves);
+  };
+  // Vuorossa olevan päätös ennen heittoa: double, draw tai roll.
+  const cubeDecision = allowDraw => {
+    const p = pos.turn, c = cubeOf(pos);
+    // Jumin tunnistus näkee vain ne vuorot, joilla moottorilta kysytään (Kaanon §5 kohta 9).
+    if (half < lastHalf) stall = newStall();
+    if (half !== lastHalf) observe(stall, half, pos.s, 0, policy.winProb(pos.s, p));
+    lastHalf = half;
+    if (c.double(pos.s, p, pos.cube)) return 'double';
+    if (allowDraw && botOffers(policy.winProb(pos.s, p), half, stuck(stall))) return 'draw';
+    return 'roll';
+  };
+  const takes = () => cubeOf(pos).take(pos.s, pos.turn, pos.cube);
+  // Tarjoukseen vastaaja; tarjoaja on 1 − vastaaja ja vuorossa.
+  const accepts = offerer => botAccepts(policy.winProb(pos.s, offerer), half);
+  const setPosition = (xgid, hArg) => {
+    const g = xgid ? fromXGID(xgid) : null;
+    if (!g) { pos = null; return ['error position XGID puuttuu tai on virheellinen']; }
+    g.offered = /:D:/.test(xgid);
+    // Rahapelissä XGID:n CJ on BGAP:ssa Jacoby- ja beaver-tieto eikä Crawford.
+    if (bgap && !g.limit) g.crawford = false;
+    pos = g; half = Number(hArg) || 0;
+    return [];
+  };
+  const bgapLine = (cmd, args) => {
+    switch (cmd) {
+      case 'setoption': {
+        const [k, v] = args[0] === 'name' ? [args[1], args[args.indexOf('value') + 1]] : args;
+        if (k === 'plies' || k === 'ply') setPly(Number(v));
+        if (k === 'drawoffers') opts.drawoffers = v === 'true';
+        return [];
+      }
+      case 'position': {
+        const hi = args.indexOf('half');
+        return setPosition(args.find(a => /^XGID=/i.test(a)), hi < 0 ? 0 : args[hi + 1]);
+      }
+      case 'go': {
+        if (!pos) return ['error go asema puuttuu'];
+        switch (args[0]) {
+          case 'move': return pos.dice ? [`move ${bestMove()}`] : ['error go asemassa ei ole noppia'];
+          case 'cube': { const a = cubeDecision(opts.drawoffers); return [a === 'roll' ? 'nodouble' : a]; }
+          case 'take': return [takes() ? 'take' : 'pass'];
+          case 'draw': return [accepts(1) ? 'accept' : 'decline'];
+          default: return [`error go tuntematon pyyntö ${args[0] ?? ''}`.trim()];
+        }
+      }
+      default: return null;
+    }
+  };
   return line => {
     const [cmd, args] = splitLine(line);
+    if (bgap) { const out = bgapLine(cmd, args); if (out) return out; }
     switch (cmd) {
       case '': return [];
       case 'abg':
+        bgap = false;
         return [`id name ${name}`, `id author ${author}`, `id protocol ${PROTOCOL}`, `id rules ${RULES}`,
           'option name ply type spin default 0 min 0 max 3', 'abgok'];
+      case 'bgap':
+        if (args[0] !== '1') return [`error bgap versio ${args[0] ?? ''} ei tuettu`.trim()];
+        bgap = true; opts.drawoffers = false;
+        return [`id name ${name}`, `id version ${VERSION}`, `id maxmatch ${MAXMATCH}`, `id variant ${VARIANT}`, `id rules ${RULES}`,
+          `option name plies type combo default ${opts.ply} var 0 var 1 var 2 var 3`, 'option name plies label Search depth',
+          'option name plies var 3 slow',
+          'option name threads type spin default 1 min 1 max 64',
+          'option name drawoffers type check default false', 'option name drawoffers label Draw offers (Anti-Backgammon rule 2.8)',
+          'bgapok'];
       case 'isready': return ['readyok'];
       case 'newgame': stall = newStall(); lastHalf = -1; return [];
       case 'setoption': {
         const n = args.indexOf('name'), v = args.indexOf('value');
-        if (args[n + 1] === 'ply' && v > 0) { const x = Number(args[v + 1]); if (x >= 0 && x <= 3) opts.ply = x; }
+        if (args[n + 1] === 'ply' && v > 0) setPly(Number(args[v + 1]));
         return [];
       }
       case 'position': {
         const xi = args.indexOf('xgid'), hi = args.indexOf('half');
-        const g = xi < 0 ? null : fromXGID(args[xi + 1]);
-        if (!g) { pos = null; return ['error position XGID puuttuu tai on virheellinen']; }
-        g.offered = /:D:/.test(args[xi + 1]);
-        pos = g; half = hi < 0 ? 0 : Number(args[hi + 1]) || 0;
-        return [];
+        return setPosition(xi < 0 ? null : args[xi + 1], hi < 0 ? 0 : args[hi + 1]);
       }
-      case 'move': {
+      case 'move':
         if (!pos?.dice) return ['error move asemassa ei ole noppia'];
-        bots[opts.ply] ??= netBot(net, opts.ply);
-        const p = pos.turn;
-        return [`bestmove ${formatMove(pos.s, p, bots[opts.ply](pos.s, p, pos.dice[0], pos.dice[1], first).moves)}`];
-      }
-      case 'cube': {
+        return [`bestmove ${bestMove()}`];
+      case 'cube':
         if (!pos) return ['error cube asema puuttuu'];
-        const p = pos.turn, c = cubeOf(pos);
-        if (pos.offered) return [c.take(pos.s, p, pos.cube) ? 'take' : 'pass'];
-        // Jumin tunnistus näkee vain ne vuorot, joilla moottorilta kysytään (Kaanon §5 kohta 9).
-        if (half < lastHalf) stall = newStall();
-        if (half !== lastHalf) observe(stall, half, pos.s, 0, policy.winProb(pos.s, p));
-        lastHalf = half;
-        if (c.double(pos.s, p, pos.cube)) return ['double'];
-        if (botOffers(policy.winProb(pos.s, p), half, stuck(stall))) return ['draw'];
-        return ['roll'];
-      }
+        if (pos.offered) return [takes() ? 'take' : 'pass'];
+        return [cubeDecision(true)];
       case 'drawoffer':
         if (!pos) return ['error drawoffer asema puuttuu'];
-        return [botAccepts(policy.winProb(pos.s, pos.turn), half) ? 'accept' : 'decline'];
+        return [accepts(pos.turn) ? 'accept' : 'decline'];
       case 'eval':
         if (!pos) return ['error eval asema puuttuu'];
         return [`eval win ${policy.winProb(pos.s, pos.turn).toFixed(4)}`];

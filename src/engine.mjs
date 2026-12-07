@@ -34,7 +34,7 @@ export function nackgammonState() {
 }
 
 export function clone(s) {
-  return [Int8Array.from(s[0]), Int8Array.from(s[1])];
+  return [s[0].slice(), s[1].slice()];
 }
 
 export function key(s) {
@@ -56,8 +56,8 @@ function allHome(a) {
   return true;
 }
 
-// Yhden nopan siirto pisteestä from. Palauttaa uuden tilan tai null jos siirto ei ole laillinen.
-// Uusi tila kertoo myös, lyötiinkö (hit = true).
+// Yhden nopan siirto pisteestä from. Palauttaa { s, hit, from, to } tai null jos siirto ei ole
+// laillinen. hit kertoo, lyötiinkö. to on 0, kun nappula pelataan ulos.
 function stepFrom(s, p, from, d) {
   const me = s[p], opp = s[1 - p];
   if (me[from] === 0) return null;
@@ -70,7 +70,7 @@ function stepFrom(s, p, from, d) {
     n[p][from]--; n[p][to]++;
     let hit = false;
     if (o === 1) { n[1 - p][25 - to]--; n[1 - p][BAR]++; hit = true; }
-    return { s: n, hit };
+    return { s: n, hit, from, to };
   }
   if (!allHome(me)) return null;
   if (to < 0) {
@@ -79,7 +79,7 @@ function stepFrom(s, p, from, d) {
   }
   const n = clone(s);
   n[p][from]--; n[p][OFF]++;
-  return { s: n, hit: false };
+  return { s: n, hit: false, from, to: 0 };
 }
 
 function stepsFor(s, p, d) {
@@ -87,15 +87,29 @@ function stepsFor(s, p, d) {
   const me = s[p];
   if (me[BAR] > 0) {
     const r = stepFrom(s, p, BAR, d);
-    if (r) out.push({ ...r, from: BAR, to: BAR - d });
+    if (r) out.push(r);
     return out;
   }
   for (let from = 24; from >= 1; from--) {
     if (me[from] === 0) continue;
     const r = stepFrom(s, p, from, d);
-    if (r) out.push({ ...r, from, to: Math.max(from - d, 0) });
+    if (r) out.push(r);
   }
   return out;
+}
+
+// legalPlays-funktion sisäinen avain saman loppuaseman karsintaan: 32-bittinen tiiviste, ja
+// törmäyksessä asemat verrataan alkioittain, joten karsinta on tarkka. Viety key() on eri asia:
+// sen muoto säilyy, koska työkalut käyttävät sitä.
+function stateHash(s) {
+  let h = 0x811c9dc5;
+  for (let k = 0; k < 2; k++) { const a = s[k]; for (let i = 0; i < 26; i++) h = Math.imul(h ^ a[i], 0x01000193); }
+  return h;
+}
+
+function sameState(a, b) {
+  for (let k = 0; k < 2; k++) for (let i = 0; i < 26; i++) if (a[k][i] !== b[k][i]) return false;
+  return true;
 }
 
 // Kaikki lailliset kokonaissiirrot heitolle (d1, d2). Säännöt: molemmat nopat on käytettävä jos
@@ -105,22 +119,27 @@ function stepsFor(s, p, d) {
 // (all = true), jotta pelaajan aloittama osasarja löytyy listasta.
 export function legalPlays(s, p, d1, d2, all = false) {
   const seqs = d1 === d2 ? [[d1, d1, d1, d1]] : [[d1, d2], [d2, d1]];
-  const results = new Map();
   let maxUsed = 0;
   const found = [];
+  // Siirtopolku on yhteinen pino, joka kopioidaan vasta lehdessä.
+  const path = [];
   for (const seq of seqs) {
-    const walk = (st, i, moves, hits) => {
+    const walk = (st, i, hits) => {
       if (i < seq.length) {
         const next = stepsFor(st, p, seq[i]);
         if (next.length > 0) {
-          for (const r of next) walk(r.s, i + 1, [...moves, [r.from, r.to]], hits + (r.hit ? 1 : 0));
+          for (const r of next) {
+            path.push([r.from, r.to]);
+            walk(r.s, i + 1, hits + (r.hit ? 1 : 0));
+            path.pop();
+          }
           return;
         }
       }
       if (i > maxUsed) maxUsed = i;
-      found.push({ s: st, moves, hits, used: i, first: seq[0] });
+      found.push({ s: st, moves: path.slice(), hits, used: i, first: seq[0] });
     };
-    walk(s, 0, [], 0);
+    walk(s, 0, 0);
   }
   let keep = found.filter(f => f.used === maxUsed);
   if (maxUsed === 1 && d1 !== d2) {
@@ -129,11 +148,17 @@ export function legalPlays(s, p, d1, d2, all = false) {
     if (withBig.length > 0) keep = withBig;
   }
   if (all) return keep.map(f => ({ s: f.s, moves: f.moves, hits: f.hits }));
+  const seen = new Map(), out = [];
   for (const f of keep) {
-    const k = key(f.s);
-    if (!results.has(k)) results.set(k, { s: f.s, moves: f.moves, hits: f.hits });
+    const h = stateHash(f.s);
+    const bucket = seen.get(h);
+    if (bucket) {
+      if (bucket.some(t => sameState(t, f.s))) continue;
+      bucket.push(f.s);
+    } else seen.set(h, [f.s]);
+    out.push({ s: f.s, moves: f.moves, hits: f.hits });
   }
-  return [...results.values()];
+  return out;
 }
 
 // Liikkuvuus: montako (noppa, lähtöpiste) -paria pelaajalla on laillisena yksittäisenä siirtona.

@@ -4,6 +4,16 @@ Changes to the Anti-Backgammon board at https://tommihaa.github.io/anti-backgamm
 The version is shown next to the title. A new feature raises the middle number and a fix the
 last one.
 
+## [0.15.0] - 2026-12-07
+
+### Changed
+
+- The bot and the analysis are faster. On a PC, 1-ply and 2-ply analysis now take a third to a
+  fifth of the time they took before. The network's evaluation runs in WebAssembly, and finding
+  the legal moves of a roll does less copying. The results are exactly the same as before: the
+  same moves, the same equities and the same errors. Phones and tablets have not been measured
+  yet. A browser without WebAssembly SIMD uses a JavaScript version of the same calculation.
+
 ## [0.14.0] - 2026-12-01
 
 ### Changed

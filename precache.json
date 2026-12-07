@@ -4,6 +4,7 @@
  "src/engine.mjs",
  "src/verkko.mjs",
  "src/kuutio.mjs",
+ "src/arvio-wasm.mjs",
  "src/jumi.mjs",
  "src/kieli.mjs",
  "src/analyysi.mjs",
