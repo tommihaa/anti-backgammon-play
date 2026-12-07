@@ -177,7 +177,6 @@ export function createEngine(net, { ply = 0, name = 'Anti-Backgammon', author = 
         bgap = true; opts.drawoffers = false;
         return [`id name ${name}`, `id version ${VERSION}`, `id maxmatch ${MAXMATCH}`, `id variant ${VARIANT}`, `id rules ${RULES}`,
           `option name plies type combo default ${opts.ply} var 0 var 1 var 2 var 3`, 'option name plies label Search depth',
-          'option name plies var 3 slow',
           'option name threads type spin default 1 min 1 max 64',
           'option name drawoffers type check default false', 'option name drawoffers label Draw offers (Anti-Backgammon rule 2.8)',
           'bgapok'];

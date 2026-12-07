@@ -4,6 +4,24 @@ Changes to the Anti-Backgammon board at https://tommihaa.github.io/anti-backgamm
 The version is shown next to the title. A new feature raises the middle number and a fix the
 last one.
 
+## [0.16.0] - 2026-12-07
+
+### Added
+
+- The bot can now play at 3-ply: choose it in Settings > Playing > Bot depth. Your moves are then
+  also analysed at 3-ply. A bot move takes about 4 seconds on average on a computer and about 10
+  seconds on a phone, and more than 20 seconds at worst, so a warning is shown below the choice.
+  The Analyse at 3-ply buttons are not shown in a game played at 3-ply, because its moves are
+  already analysed at that depth.
+
+### Changed
+
+- 2-ply is no longer marked slow in the depth menu. It now usually takes less than a second per
+  move.
+- The roll map's 2-ply button and the help now give the times measured after 0.15.0. Version
+  0.15.0 has since been measured on a phone and a tablet as well: they sped up as much as a
+  computer did.
+
 ## [0.15.0] - 2026-12-07
 
 ### Changed

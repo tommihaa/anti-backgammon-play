@@ -76,7 +76,10 @@ const opts = Object.fromEntries(PLAY_TOGGLES.map(k => [k, !OFF_BY_DEFAULT.includ
 // Pelaaja valitsee, koska syvempi haku vie koneesta riippuen sekunteja (Tommin tilaus 1.11.2026).
 // Oletus on 2-ply 3.11.2026 alkaen (Tommin päätös debuggausta varten, Kaanon §4). Aiempi oletus
 // 1-ply valittiin, koska 2-ply:n siirto vie sekunteja. Siirron kesto näytetään viestissä.
-export const PLIES = [0, 1, 2];
+// 3-ply tuli valikkoon 7.12.2026 (Tommi), kun nopeutukset veivät sen siirron PC:llä noin 4 sekuntiin
+// ja puhelimella noin 10 sekuntiin. Valinnan alla näkyy silloin aina varoitus hitaudesta
+// (Kaanon/Anti-Backgammon/mittaukset/13-laitteiden-nopeus.md › 3-plyn päätösaika).
+export const PLIES = [0, 1, 2, 3];
 const DEFAULT_PLY = 2;
 const savedPly = store.get('ab-syvyys', DEFAULT_PLY);
 let ply = PLIES.includes(savedPly) ? savedPly : DEFAULT_PLY;
@@ -635,7 +638,8 @@ let deepWorker, deepBusy = null, deepDone = 0, deepTotal = 0;
 // Ctrl- tai Cmd-klikkauksella valitut päätökset (indeksit) ja tietue, johon ne kuuluvat.
 const multi = new Set();
 let multiRec = null;
-const deepable = d => d?.k === 'move' && !!d.s && !!d.dice && !!d.after && !d.forced && !d.r3;
+// 3-plyllä pelatun pelin siirrot on jo analysoitu 3-plyllä, joten erillistä 3-ply-analyysia ei tarjota.
+const deepable = d => d?.k === 'move' && !!d.s && !!d.dice && !!d.after && !d.forced && !d.r3 && (d.ply ?? 0) < 3;
 function queueDeep(x, list) {
   for (const d of list) {
     if (!deepable(d) || deepQueued.has(d)) continue;
@@ -3151,8 +3155,17 @@ function fillLook() {
     plySel.appendChild(o);
   }
   plySel.value = String(ply);
-  plySel.addEventListener('change', () => { ply = Number(plySel.value); store.set('ab-syvyys', ply); });
-  box.append(plyLabel, plySel);
+  const plyWarn = document.createElement('p');
+  plyWarn.className = 'net-note';
+  plyWarn.id = 'plyWarn';
+  plyWarn.textContent = T.plyWarn;
+  plyWarn.hidden = ply !== 3;
+  plySel.addEventListener('change', () => {
+    ply = Number(plySel.value);
+    store.set('ab-syvyys', ply);
+    plyWarn.hidden = ply !== 3;
+  });
+  box.append(plyLabel, plySel, plyWarn);
   const engLabel = document.createElement('label');
   engLabel.htmlFor = 'engineUrl';
   engLabel.textContent = T.engineLabel;
