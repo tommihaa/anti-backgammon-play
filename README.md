@@ -34,5 +34,8 @@ dark mode, sounds and optional playing toggles. With the Deco board the headings
 match reads a DailyGammon export (.mat) or an .sgf file with the positions marked in DG Android,
 steps through it and lets you play on from any position against the bot.
 
+An external engine can play instead of the board's bot (Settings > Playing > External engine).
+The protocol, positions and move notation are described in [PROTOCOL.md](PROTOCOL.md).
+
 The page has no build step and no dependencies. Everything runs in the browser. The game engine, the network and the training are developed in a private repository
 with Claude Code. This repository contains only what the page needs.

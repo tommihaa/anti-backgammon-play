@@ -4,6 +4,18 @@ Changes to the Anti-Backgammon board at https://tommihaa.github.io/anti-backgamm
 The version is shown next to the title. A new feature raises the middle number and a fix the
 last one.
 
+## [0.17.1] - 2026-12-08
+
+### Added
+
+- PROTOCOL.md describes how the board talks to an external engine (Settings > Playing >
+  External engine), so that anyone can write an engine for the board in any language.
+
+### Removed
+
+- Network files the board no longer loads, among them the previous network g4-0.1.0. Games
+  saved with it keep its name.
+
 ## [0.17.0] - 2026-12-07
 
 ### Changed
