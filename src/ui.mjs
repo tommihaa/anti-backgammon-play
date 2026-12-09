@@ -77,9 +77,12 @@ const opts = Object.fromEntries(PLAY_TOGGLES.map(k => [k, !OFF_BY_DEFAULT.includ
 // Oletus on 2-ply 3.11.2026 alkaen (Tommin päätös debuggausta varten, Kaanon §4). Aiempi oletus
 // 1-ply valittiin, koska 2-ply:n siirto vie sekunteja. Siirron kesto näytetään viestissä.
 // 3-ply tuli valikkoon 7.12.2026 (Tommi), kun nopeutukset veivät sen siirron PC:llä noin 4 sekuntiin
-// ja puhelimella noin 10 sekuntiin. Valinnan alla näkyy silloin aina varoitus hitaudesta
-// (Kaanon/Anti-Backgammon/mittaukset/13-laitteiden-nopeus.md › 3-plyn päätösaika).
-export const PLIES = [0, 1, 2, 3];
+// ja puhelimella noin 10 sekuntiin. Se poistettiin valikosta 9.12.2026 (Tommi), koska se pelasi
+// mittatikulla 2-plyä heikommin (Kaanon/Anti-Backgammon/mittaukset/08-laudan-vastustaja.md › 3-ply
+// mittatikulla). Tallennettu 3-ply palaa oletukseen. Aseman linkki hyväksyy edelleen 3-ply-botin
+// (LINK_PLIES), jotta 7.–9.12.2026 tehdyt linkit säilyttävät botin nimen.
+export const PLIES = [0, 1, 2];
+const LINK_PLIES = [0, 1, 2, 3];
 const DEFAULT_PLY = 2;
 const savedPly = store.get('ab-syvyys', DEFAULT_PLY);
 let ply = PLIES.includes(savedPly) ? savedPly : DEFAULT_PLY;
@@ -2812,7 +2815,7 @@ function importMatch(text) {
   // Aseman linkissä ei ole nimiä: a-pelaaja on Pelaaja ja b-pelaaja linkin botti tai laudan botti.
   if (m.link) {
     // Tuntematon syvyys hylätään, koska analyysi laskee vain laudan syvyyksillä.
-    if (m.bot && !PLIES.includes(m.bot.ply)) m.bot = null;
+    if (m.bot && !LINK_PLIES.includes(m.bot.ply)) m.bot = null;
     const net = Object.keys(NET_CODE).find(k => NET_CODE[k] === m.bot?.code);
     const bot = m.bot ? (net ? botLabel(net, m.bot.ply) : `${T.static.bot} ${m.bot.ply}-ply`) : botLabel();
     m.players = m.games[0].players = m.players.map((n, k) => n || (k ? bot : T.linkPlayer));
@@ -3158,17 +3161,11 @@ function fillLook() {
     plySel.appendChild(o);
   }
   plySel.value = String(ply);
-  const plyWarn = document.createElement('p');
-  plyWarn.className = 'net-note';
-  plyWarn.id = 'plyWarn';
-  plyWarn.textContent = T.plyWarn;
-  plyWarn.hidden = ply !== 3;
   plySel.addEventListener('change', () => {
     ply = Number(plySel.value);
     store.set('ab-syvyys', ply);
-    plyWarn.hidden = ply !== 3;
   });
-  box.append(plyLabel, plySel, plyWarn);
+  box.append(plyLabel, plySel);
   const engLabel = document.createElement('label');
   engLabel.htmlFor = 'engineUrl';
   engLabel.textContent = T.engineLabel;

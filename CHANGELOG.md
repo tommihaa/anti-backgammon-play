@@ -4,6 +4,15 @@ Changes to the Anti-Backgammon board at https://tommihaa.github.io/anti-backgamm
 The version is shown next to the title. A new feature raises the middle number and a fix the
 last one.
 
+## [0.18.0] - 2026-12-09
+
+### Removed
+
+- 3-ply is no longer offered as the bot's depth in Settings > Playing. Against a fixed opponent it
+  got 32.8% of the penalty points in 1,000 games, while 2-ply got 28.1% in 2,000 games, so 3-ply
+  played weaker and was about 28 times slower. A saved 3-ply choice returns to 2-ply, which stays
+  the default. Position links made with the 3-ply bot still open with its name.
+
 ## [0.17.1] - 2026-12-08
 
 ### Added

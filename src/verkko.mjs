@@ -163,10 +163,31 @@ export function threePly(net, s, p) {
 
 export const PLY = { 1: onePly, 2: twoPly, 3: threePly };
 
+// Pehmeä vastustajan malli 2-plyllä (Kaanon mittaukset/08 › Pehmeä vastustajan malli 2-plyllä, hakuhaaran
+// ehdokas 3). Tavallinen 2-ply olettaa, että vastustaja pelaa jokaisella heitolla laudan verkon 0-ply-arvion
+// parhaan vastauksen. Pehmeä malli ottaa keskiarvon niistä enintään PEHMEA_M vastauksesta, joiden 0-ply-arvo on
+// enintään PEHMEA_D (voittotodennäköisyys) parhaan alapuolella. Toinen verkko valitsee todennäköisesti eri tavalla
+// juuri lähes tasaväkisten vastausten kesken. Jatko arvioidaan 1-plyllä kuten twoPlyssä.
+export const PEHMEA_M = 3, PEHMEA_D = 0.02;
+export function twoPlySoft(net, s, p) {
+  const q = 1 - p;
+  let sum = 0;
+  for (const [a, b, w] of ROLLS) {
+    const replies = legalPlays(s, q, a, b)
+      .map(pl => [exited(pl.s[q]) ? 0 : value(net, pl.s, q), pl.s])
+      .sort((x, y) => y[0] - x[0]);
+    const lahella = replies.filter(([v], i) => i < PEHMEA_M && v >= replies[0][0] - PEHMEA_D);
+    let osa = 0;
+    for (const [, r] of lahella) osa += exited(r[q]) ? 1 : 1 - onePly(net, r, q);
+    sum += w * osa / lahella.length;
+  }
+  return sum / 36;
+}
+
 // Verkkobotti valitsee siirron, jonka jälkeinen asema on verkon mukaan sille paras. ply 0 arvioi
 // jokaisen siirron kerran. ply ≥ 1 arvioi n-ply-haulla vain 0-ply-arvion parhaat `keep` siirtoa
-// (gnubg:n siirtosuodatin). Oletus ply 0 on sama botti kuin ennen.
-export function netBot(net, ply = 0, keep = 5) {
+// (gnubg:n siirtosuodatin). Oletus ply 0 on sama botti kuin ennen. pehmea vaihtaa 2-plyn twoPlySoftiin.
+export function netBot(net, ply = 0, keep = 5, pehmea = false) {
   return (s, p, d1, d2, rng) => {
     let plays = legalPlays(s, p, d1, d2);
     const v0 = pl => (exited(pl.s[p]) ? 0 : value(net, pl.s, p));
@@ -174,7 +195,8 @@ export function netBot(net, ply = 0, keep = 5) {
     if (ply > 0) {
       const scored = plays.map(pl => [v0(pl), pl]).sort((x, y) => y[0] - x[0]);
       plays = scored.slice(0, keep).map(([, pl]) => pl);
-      score = pl => (exited(pl.s[p]) ? 0 : PLY[ply](net, pl.s, p));
+      const haku = pehmea && ply === 2 ? twoPlySoft : PLY[ply];
+      score = pl => (exited(pl.s[p]) ? 0 : haku(net, pl.s, p));
     }
     let best = -1, bests = [];
     for (const pl of plays) {
