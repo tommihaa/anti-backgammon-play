@@ -13,7 +13,7 @@
 
 import { BAR, OFF, pips, legalPlays, exited, ROLLS } from './engine.mjs';
 import { mayDouble, DOUBLE_POINT, TAKE_POINT } from './kuutio.mjs';
-import { fastEval } from './arvio-wasm.mjs';
+import { fastEval, wasmLayer } from './arvio-wasm.mjs';
 
 // mines = true: yksinäinen nappula 1–2-pisteellä on miina eikä haudattu (periaatteet2).
 function buriedOf(a, mines) {
@@ -77,8 +77,183 @@ export function newNet(kind, hidden, rng) {
   };
 }
 
+// Syvä verkko (Kaanon mittaukset/06 › Syvyyshaara, ehdokas 1 ja 2, 10.12.2026): piilokerrokset `kerrokset`
+// (esim. [80, 40]) ja ulostulo sigmoidina kuten yksikerroksisessa. Piilokerrosten aktivaatio on kentässä
+// `aktivaatio`: 'relu' (oletus, myös kentän puuttuessa) tai 'sigmoid'. Painot W[l] ovat
+// rivijärjestyksessä [ulos][sisään] kuten w1, B[l] ovat kerrosten vakiot, wo ja bo ulostulon. Yksikerroksinen
+// verkko säilyy omana polkunaan, joten sen arviot pysyvät bitilleen ennallaan.
+export function newDeepNet(kind, kerrokset, rng, aktivaatio = 'relu') {
+  const n = INPUTS[kind];
+  const W = [], B = [];
+  const r = () => (rng() - 0.5) * 0.2;
+  let fanIn = n;
+  for (const m of kerrokset) {
+    if (aktivaatio === 'sigmoid') {
+      // Sama alustus kuin yksikerroksisessa newNetissä: painot ja vakiot tasajakaumasta ±0,1.
+      W.push(Float64Array.from({ length: m * fanIn }, r));
+      B.push(Float64Array.from({ length: m }, r));
+    } else {
+      // He-alustus ReLU:lle: tasajakauma ±√(6 / sisääntuloja).
+      const lim = Math.sqrt(6 / fanIn);
+      W.push(Float64Array.from({ length: m * fanIn }, () => (2 * rng() - 1) * lim));
+      B.push(new Float64Array(m));
+    }
+    fanIn = m;
+  }
+  const net = { kind, n, kerrokset: [...kerrokset], W, B, wo: Float64Array.from({ length: fanIn }, r), bo: 0, games: 0 };
+  if (aktivaatio !== 'relu') net.aktivaatio = aktivaatio;
+  return net;
+}
+
+// Aktivaatio ja sen derivaatta aktivaation arvosta h.
+const isSig = net => net.aktivaatio === 'sigmoid';
+const relu = z => (z > 0 ? z : 0);
+
+// Syvän verkon eteenpäin: palauttaa todennäköisyyden ja kerrosten ReLU-aktivaatiot gradienttia varten.
+// Ensimmäinen kerros ohittaa nollasyötteet kuten forward. Aktivaatiot ovat verkon yhteisessä työtilassa, joten
+// backDeep kutsutaan ennen seuraavaa forwardia samalle verkolle (kuten opetuksessa tehdään).
+const scratch = new WeakMap();
+function forwardDeep(net, x) {
+  let a = scratch.get(net);
+  if (!a) { a = net.kerrokset.map(m => new Float64Array(m)); scratch.set(net, a); }
+  const { n, kerrokset, W, B, wo } = net;
+  const act = isSig(net) ? sigmoid : relu;
+  let input = x, nIn = n;
+  for (let l = 0; l < kerrokset.length; l++) {
+    const m = kerrokset[l], w = W[l], b = B[l], h = a[l];
+    for (let j = 0; j < m; j++) {
+      let z = b[j];
+      const base = j * nIn;
+      if (l === 0) { for (let i = 0; i < nIn; i++) if (input[i] !== 0) z += w[base + i] * input[i]; }
+      else for (let i = 0; i < nIn; i++) z += w[base + i] * input[i];
+      h[j] = act(z);
+    }
+    input = h; nIn = m;
+  }
+  let o = net.bo;
+  for (let j = 0; j < nIn; j++) o += wo[j] * input[j];
+  return { y: sigmoid(o), a };
+}
+
+// Takaisinlevitys syvälle verkolle. Ulostulon logitin gradientti kerrotaan luvulla e. Jos tr on annettu,
+// jälki päivitetään: tr = λ · tr + e · ∇logit (TD, opeta.mjs). Muuten painoihin lisätään e · ∇logit suoraan
+// (ohjattu opetus, aineistoopetus.mjs). Kerroksen virhe lasketaan vanhoilla painoilla ennen kerroksen päivitystä.
+export function backDeep(net, x, f, e, tr = null, lambda = 0) {
+  const { n, kerrokset, W, B, wo } = net;
+  const L = kerrokset.length, a = f.a;
+  // Derivaatta aktivaation arvosta: sigmoid h(1 − h), ReLU 1 kun h > 0.
+  const der = isSig(net) ? h => h * (1 - h) : h => (h > 0 ? 1 : 0);
+  let d = new Float64Array(kerrokset[L - 1]);
+  const top = a[L - 1];
+  for (let j = 0; j < d.length; j++) d[j] = e * wo[j] * der(top[j]);
+  if (tr) {
+    for (let j = 0; j < top.length; j++) tr.wo[j] = lambda * tr.wo[j] + e * top[j];
+    tr.bo = lambda * tr.bo + e;
+  } else {
+    for (let j = 0; j < top.length; j++) wo[j] += e * top[j];
+    net.bo += e;
+  }
+  for (let l = L - 1; l >= 0; l--) {
+    const m = kerrokset[l], input = l === 0 ? x : a[l - 1], nIn = l === 0 ? n : kerrokset[l - 1];
+    const w = W[l], b = B[l];
+    let dPrev = null;
+    if (l > 0) {
+      dPrev = new Float64Array(nIn);
+      for (let j = 0; j < m; j++) {
+        const dj = d[j];
+        if (dj === 0) continue;
+        const base = j * nIn;
+        for (let i = 0; i < nIn; i++) dPrev[i] += w[base + i] * dj;
+      }
+      for (let i = 0; i < nIn; i++) dPrev[i] *= der(input[i]);
+    }
+    if (tr) {
+      const tw = tr.W[l], tb = tr.B[l];
+      for (let j = 0; j < m; j++) {
+        const dj = d[j], base = j * nIn;
+        tb[j] = lambda * tb[j] + dj;
+        for (let i = 0; i < nIn; i++) tw[base + i] = lambda * tw[base + i] + dj * input[i];
+      }
+    } else {
+      for (let j = 0; j < m; j++) {
+        const dj = d[j];
+        if (dj === 0) continue;
+        b[j] += dj;
+        const base = j * nIn;
+        for (let i = 0; i < nIn; i++) if (input[i] !== 0) w[base + i] += dj * input[i];
+      }
+    }
+    d = dPrev;
+  }
+}
+
+// TD-jälki syvälle verkolle ja painojen päivitys w += α · δ · jälki.
+export const deepTrace = net => ({
+  W: net.W.map(w => new Float64Array(w.length)), B: net.B.map(b => new Float64Array(b.length)),
+  wo: new Float64Array(net.wo.length), bo: 0, prev: null,
+});
+export function deepStep(net, tr, a) {
+  for (let l = 0; l < net.W.length; l++) {
+    const w = net.W[l], tw = tr.W[l], b = net.B[l], tb = tr.B[l];
+    for (let k = 0; k < w.length; k++) w[k] += a * tw[k];
+    for (let k = 0; k < b.length; k++) b[k] += a * tb[k];
+  }
+  for (let k = 0; k < net.wo.length; k++) net.wo[k] += a * tr.wo[k];
+  net.bo += a * tr.bo;
+}
+
+// Syvän verkon nopea arvio. Ensimmäinen kerros lasketaan WebAssemblyllä (arvio-wasm.mjs wasmLayer), jos se on
+// käytettävissä, ja muuten JavaScriptillä transponoituna, jotta nollasyötteet ohitetaan riveittäin. Summausjärjestys
+// on molemmissa sama kuin forwardDeepissa, joten tulos on bitilleen sama. { js: true } pakottaa JavaScriptin
+// (testien vertailukohta).
+export function deepFastEval(net, { js = false } = {}) {
+  const { n, kerrokset, W, B, wo } = net;
+  const m0 = kerrokset[0];
+  const act = isSig(net) ? sigmoid : relu;
+  const a = kerrokset.map(m => new Float64Array(m));
+  const layer = js ? null : wasmLayer(n, m0, W[0], B[0]);
+  let x, first;
+  if (layer) {
+    x = layer.x;
+    first = () => { layer.step(); const z = layer.z, h0 = a[0]; for (let j = 0; j < m0; j++) h0[j] = act(z[j]); };
+  } else {
+    const wt = new Float64Array(n * m0);
+    for (let j = 0; j < m0; j++) for (let i = 0; i < n; i++) wt[i * m0 + j] = W[0][j * n + i];
+    x = new Float64Array(n);
+    first = () => {
+      const h0 = a[0];
+      h0.set(B[0]);
+      for (let i = 0; i < n; i++) {
+        const xi = x[i];
+        if (xi !== 0) { const base = i * m0; for (let j = 0; j < m0; j++) h0[j] += wt[base + j] * xi; }
+      }
+      for (let j = 0; j < m0; j++) h0[j] = act(h0[j]);
+    };
+  }
+  const run = () => {
+    first();
+    let input = a[0], nIn = m0;
+    for (let l = 1; l < kerrokset.length; l++) {
+      const m = kerrokset[l], w = W[l], b = B[l], h = a[l];
+      for (let j = 0; j < m; j++) {
+        let z = b[j];
+        const base = j * nIn;
+        for (let i = 0; i < nIn; i++) z += w[base + i] * input[i];
+        h[j] = act(z);
+      }
+      input = h; nIn = m;
+    }
+    let o = net.bo;
+    for (let j = 0; j < nIn; j++) o += wo[j] * input[j];
+    return sigmoid(o);
+  };
+  return { x, run, wasm: !!layer };
+}
+
 // Eteenpäin: palauttaa todennäköisyyden ja piilokerroksen aktivaatiot gradienttia varten.
-export function forward(net, x, h = new Float64Array(net.hidden)) {
+export function forward(net, x, h) {
+  if (net.kerrokset) return forwardDeep(net, x);
+  h ??= new Float64Array(net.hidden);
   const { n, hidden, w1, b1, w2 } = net;
   let o = net.b2;
   for (let j = 0; j < hidden; j++) {
@@ -102,6 +277,7 @@ export function value(net, s, p) {
 }
 
 export function toJSON(net) {
+  if (net.kerrokset) return JSON.stringify({ ...net, W: net.W.map(w => [...w]), B: net.B.map(b => [...b]), wo: [...net.wo] });
   return JSON.stringify({ ...net, w1: [...net.w1], b1: [...net.b1], w2: [...net.w2] });
 }
 
@@ -110,6 +286,11 @@ export function toJSON(net) {
 // (test/arvio.test.mjs valvoo tätä tiedostoissa, jotka kirjoittavat painoihin).
 export function fromJSON(text, { train = false } = {}) {
   const o = JSON.parse(text);
+  if (o.kerrokset) {
+    const deep = { ...o, W: o.W.map(w => Float64Array.from(w)), B: o.B.map(b => Float64Array.from(b)), wo: Float64Array.from(o.wo) };
+    if (!train) fast.set(deep, deepFastEval(deep));
+    return deep;
+  }
   const net = { ...o, w1: Float64Array.from(o.w1), b1: Float64Array.from(o.b1), w2: Float64Array.from(o.w2) };
   if (!train) fast.set(net, fastEval(net));
   return net;

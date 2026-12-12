@@ -1,4 +1,5 @@
-// Verkon nopea arvio: piilokerros WebAssemblyllä (SIMD f64x2), painot syöte kerrallaan
+// Verkon nopea arvio: piilokerros WebAssemblyllä (SIMD f64x2), painot syöte kerrallaan. Syvän verkon ensimmäinen
+// kerros käyttää samaa ydintä (wasmLayer).
 // (Kaanon/Anti-Backgammon/mittaukset/13-laitteiden-nopeus.md › Verkon arvio WebAssemblyllä).
 //
 // Tulos on bitilleen sama kuin verkko.mjs:n forward: jokaisen piilosolun summa kertyy samassa
@@ -87,20 +88,30 @@ function transpose(net, wt) {
   return wt;
 }
 
-// WebAssembly-arvio. Palauttaa { x, run } tai null, jos SIMD puuttuu tai piilosoluja on pariton määrä.
-function wasmEval(net) {
-  const { n, hidden, b1, w2 } = net;
+// Yksi kerros WebAssemblyllä: z = b + Σ w[j * n + i] * x[i] nollasta eroaville x[i]. Palauttaa { x, z, step } tai
+// null, jos SIMD puuttuu tai soluja on pariton määrä. Syvä verkko laskee tällä ensimmäisen kerroksensa
+// (verkko.mjs deepFastEval), jossa syöte on harva ja työ suurin.
+export function wasmLayer(n, hidden, w, b) {
   if (hidden % 2) return null;
   const rowBytes = hidden * 8;
   const W = 0, B = align16(n * rowBytes), X = align16(B + rowBytes), Z = align16(X + n * 8);
   const mod = wasmModule(Math.ceil((Z + rowBytes) / 65536));
   if (!mod) return null;
   const { h, mem } = new WebAssembly.Instance(mod).exports;
-  transpose(net, new Float64Array(mem.buffer, W, n * hidden));
-  new Float64Array(mem.buffer, B, hidden).set(b1);
+  transpose({ n, hidden, w1: w }, new Float64Array(mem.buffer, W, n * hidden));
+  new Float64Array(mem.buffer, B, hidden).set(b);
   const x = new Float64Array(mem.buffer, X, n), z = new Float64Array(mem.buffer, Z, hidden);
+  return { x, z, step: () => h(n, rowBytes, W, B, X, Z) };
+}
+
+// WebAssembly-arvio. Palauttaa { x, run } tai null, jos SIMD puuttuu tai piilosoluja on pariton määrä.
+function wasmEval(net) {
+  const { n, hidden, w1, b1, w2 } = net;
+  const l = wasmLayer(n, hidden, w1, b1);
+  if (!l) return null;
+  const { x, z, step } = l;
   const run = () => {
-    h(n, rowBytes, W, B, X, Z);
+    step();
     let o = net.b2;
     for (let j = 0; j < hidden; j++) o += w2[j] * sigmoid(z[j]);
     return sigmoid(o);

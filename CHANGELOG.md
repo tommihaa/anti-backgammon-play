@@ -4,6 +4,28 @@ Changes to the Anti-Backgammon board at https://tommihaa.github.io/anti-backgamm
 The version is shown next to the title. A new feature raises the middle number and a fix the
 last one.
 
+## [0.19.0] - 2026-12-12
+
+### Changed
+
+- The bot has a new network, g4-0.19.0. It has two hidden layers (80 and 40 units) instead of
+  one of 40. It was trained from scratch on the same 60,000 stored positions as the previous
+  network g4-0.17.0, then by 300,000 self-play games with draw offers. Against two fixed
+  opponents it got a share of the penalty points 5.6 and 4.3 percentage points smaller than
+  g4-0.17.0 in 40,000 games each. Its estimates are calibrated before cube decisions and draw
+  offers, as before.
+- The bot is slower: a 2-ply move takes about 1.85 times as long as before, usually still less
+  than a second on a computer. The first layer of the network runs in WebAssembly, and the
+  results are exactly the same as with the plain JavaScript calculation.
+- The draw offer table was measured again with the new network.
+- The help and the roll map's 2-ply button give the times measured with the new network:
+  analysing a move at 3-ply takes about 7 seconds on a computer and about 15 seconds on a phone,
+  and the 2-ply roll map up to about 20 seconds.
+
+### Fixed
+
+- The help no longer describes 3-ply as a bot depth, which was removed in 0.18.0.
+
 ## [0.18.0] - 2026-12-09
 
 ### Removed
