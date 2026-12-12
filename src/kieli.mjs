@@ -78,7 +78,9 @@ const fi = {
   hiddenPanels: 'Piilotetut:',
   editLayout: 'Muokkaa asettelua',
   editDone: 'Valmis',
-  sounds: { dice: 'Nopat', checker: 'Nappulat', cube: 'Tuplauskuutio', miss: 'Napautus pisteeseen, jolta ei voi siirtää', gong: 'Gongi seuraavalle pelille' },
+  sounds: { dice: 'Nopat', checker: 'Nappulat', cube: 'Tuplauskuutio', miss: 'Napautus pisteeseen, jolta ei voi siirtää', gong: 'Ääni seuraavalle pelille' },
+  matchSoundLabel: 'Mikä ääni',
+  matchSounds: { gong: 'Gongi', windChime: 'Tuulikello', schoolBell: 'Koulukello', random: 'Joka ottelulle oma' },
   toggles: {
     analysis: 'Tutor-tila: näytä arvio jokaisen siirtoni jälkeen', botAnalysis: 'Analysoi botin siirrot kesken pelin', importAnalysis: 'Analysoi tuotu ottelu', forced: 'Pelaa pakkosiirrot puolestani', arrows: 'Näytä nuolet omasta siirrosta',
     botArrows: 'Näytä nuolet botin siirrosta', press: 'Näytä painettu piste',
@@ -284,7 +286,9 @@ const en = {
   hiddenPanels: 'Hidden:',
   editLayout: 'Edit layout',
   editDone: 'Done',
-  sounds: { dice: 'Dice', checker: 'Checkers', cube: 'Doubling cube', miss: "Tap on a point you can't move from", gong: 'Gong for the next game' },
+  sounds: { dice: 'Dice', checker: 'Checkers', cube: 'Doubling cube', miss: "Tap on a point you can't move from", gong: 'Sound for the next game' },
+  matchSoundLabel: 'Which sound',
+  matchSounds: { gong: 'Gong', windChime: 'Wind chime', schoolBell: 'School bell', random: 'A different one each match' },
   toggles: {
     analysis: 'Tutor mode: show the evaluation after each of my moves', botAnalysis: "Analyse the bot's moves during the game", importAnalysis: 'Analyse imported matches', forced: 'Play forced checkers for me', arrows: 'Show arrows for my move',
     botArrows: "Show arrows for the bot's move", press: "Show which point I'm pressing",
@@ -495,7 +499,9 @@ const de = {
   hiddenPanels: 'Ausgeblendet:',
   editLayout: 'Layout bearbeiten',
   editDone: 'Fertig',
-  sounds: { dice: 'Würfel', checker: 'Steine', cube: 'Dopplerwürfel', miss: 'Tippen auf einen Punkt ohne möglichen Zug', gong: 'Gong für das nächste Spiel' },
+  sounds: { dice: 'Würfel', checker: 'Steine', cube: 'Dopplerwürfel', miss: 'Tippen auf einen Punkt ohne möglichen Zug', gong: 'Ton für das nächste Spiel' },
+  matchSoundLabel: 'Welcher Ton',
+  matchSounds: { gong: 'Gong', windChime: 'Windspiel', schoolBell: 'Schulglocke', random: 'Jedes Match ein eigener' },
   toggles: {
     analysis: 'Tutor-Modus: Bewertung nach jedem meiner Züge zeigen', botAnalysis: 'Züge des Bots während des Spiels analysieren', importAnalysis: 'Importierte Matches analysieren', forced: 'Erzwungene Züge für mich spielen', arrows: 'Pfeile für meinen Zug zeigen',
     botArrows: 'Pfeile für den Zug des Bots zeigen', press: 'Gedrückten Punkt zeigen',
@@ -701,7 +707,9 @@ const fr = {
   hiddenPanels: `Masqués${NB}:`,
   editLayout: 'Modifier la disposition',
   editDone: 'Terminé',
-  sounds: { dice: 'Dés', checker: 'Dames', cube: 'Videau', miss: 'Toucher une case sans coup possible', gong: 'Gong pour la partie suivante' },
+  sounds: { dice: 'Dés', checker: 'Dames', cube: 'Videau', miss: 'Toucher une case sans coup possible', gong: 'Son pour la partie suivante' },
+  matchSoundLabel: 'Quel son',
+  matchSounds: { gong: 'Gong', windChime: 'Carillon éolien', schoolBell: "Cloche d'école", random: 'Un différent pour chaque match' },
   toggles: {
     analysis: `Mode tuteur${NB}: afficher l'évaluation après chacun de mes coups`, botAnalysis: 'Analyser les coups du bot pendant la partie', importAnalysis: 'Analyser les matchs importés', forced: 'Jouer les déplacements forcés pour moi', arrows: 'Afficher les flèches de mon coup',
     botArrows: 'Afficher les flèches du coup du bot', press: 'Afficher la case touchée',

@@ -4,6 +4,27 @@ Changes to the Anti-Backgammon board at https://tommihaa.github.io/anti-backgamm
 The version is shown next to the title. A new feature raises the middle number and a fix the
 last one.
 
+## [0.20.0] - 2026-12-12
+
+### Added
+
+- When the board has been updated since your last visit, the version next to the title has a
+  purple frame. It pulses a few times and then stays thin until you open the version, which
+  opens this changelog. It does not show on your first visit. The same mark is on the version
+  line of DG Android.
+- Settings > Sounds > Which sound chooses the sound for the next game: a gong as before, a wind
+  chime, a school bell or a different one each match. With a different one each match, every
+  game of a match sounds the same, so the sound tells the matches apart.
+
+### Changed
+
+- The dice and a moving checker are now real recordings and sound like the board: two dice
+  thrown on a wooden backgammon board for Maple, Walnut, Olive and Monte Carlo X-22, dice rolling
+  onto felt for Monte Carlo variant and Deco, and dice from a leather cup for Oak leather. On felt
+  the checker lands softly. Play in Settings > Sounds plays the sound of the board you have
+  chosen. The sounds are the same as in DG Android, and the recordings are released under CC0 on
+  Freesound. The wind chime and the school bell are public domain recordings from Wikimedia Commons.
+
 ## [0.19.0] - 2026-12-12
 
 ### Changed

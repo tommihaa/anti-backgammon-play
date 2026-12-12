@@ -13,8 +13,9 @@ import { parseMatch, replay, linkFragment } from './tuonti.mjs';
 import { emptyPosition, placeCheckers, clearPosition, positionError, crawfordPossible, cubeless, isDmp, createdFragment } from './luonti.mjs';
 import { gameHTML, cubeLabel, cubeEquityRows, luckMarkOf } from './vienti.mjs';
 import { buildAnalysisFile, parseAnalysisFile, FORMAT, EXT } from './analyysitiedosto.mjs';
-import { SOUNDS, playSound } from './aanet.mjs';
+import { SOUNDS, MATCH_SOUNDS, pickMatchSound, soundFile, playFile } from './aanet.mjs';
 import { VERSION } from './versio.mjs';
+import { SEEN_KEY, badgeState } from './versiomerkki.mjs';
 import { NET_SHORT, NET_OLD_SHORT, NET_CODE, netHistory } from './historia.mjs';
 import { parseMove, positionLine, isFinal, RULES } from './protokolla.mjs';
 import {
@@ -52,6 +53,16 @@ const store = {
   get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* ei tallennusta */ } },
 };
+
+// Version päivitysmerkki (src/versiomerkki.mjs). Luetaan ennen kuin käynnistys kirjoittaa omia
+// avaimiaan, jotta ensikäynti erottuu palaavasta pelaajasta.
+const versionBadge = (() => {
+  let returning = false;
+  try { returning = Object.keys(localStorage).some(k => k.startsWith('ab-') && k !== SEEN_KEY); } catch { /* ei tallennusta */ }
+  const b = badgeState(store.get(SEEN_KEY, null), returning, VERSION);
+  if (b.save) store.set(SEEN_KEY, b.save);
+  return b;
+})();
 
 // Ulkoasun asetukset: lautatyyli, kotialue vasemmalla (peilaus) ja pystylauta kapealla ruudulla.
 const prefs = {
@@ -104,14 +115,28 @@ function renameMatch(m) {
   for (const g of m.games) if (g.players) g.players = g.players.map(renamed);
   return m;
 }
-// Pelin äänet (src/aanet.mjs): kytkin oletuksena pois. off luettelee pois jätetyt äänet.
-const snd = { on: false, off: [] };
-{ const saved = store.get('ab-aanet', {}); snd.on = saved?.on === true; snd.off = Array.isArray(saved?.off) ? saved.off : []; }
+// Pelin äänet (src/aanet.mjs): kytkin oletuksena pois. off luettelee pois jätetyt äänet ja match
+// seuraavan pelin äänen lajin (DG:n MatchSound, 12.12.2026), oletuksena gongi kuten ennen.
+const snd = { on: false, off: [], match: 'gong' };
+{
+  const saved = store.get('ab-aanet', {});
+  snd.on = saved?.on === true;
+  snd.off = Array.isArray(saved?.off) ? saved.off : [];
+  if (MATCH_SOUNDS.includes(saved?.match)) snd.match = saved.match;
+}
 const saveSnd = () => store.set('ab-aanet', snd);
+// Soitettava tiedosto. Nopat ja nappula seuraavat lautaa, ja seuraavan pelin ääni ratkaistaan
+// soittohetkellä: satunnainen lasketaan ottelusta, Kuuntele arpoo (matchId null).
+let lastMatchSound = null;
+function soundFor(name, matchId = null) {
+  if (name !== 'gong') return soundFile(name, prefs.style);
+  lastMatchSound = pickMatchSound(snd.match, lastMatchSound, matchId);
+  return soundFile('gong', prefs.style, lastMatchSound);
+}
 // Ohi-napautuksen ääni soi vain painetun pisteen kytkimen kanssa, kuten DG Androidissa.
 function sound(name) {
   if (!snd.on || snd.off.includes(name) || (name === 'miss' && !opts.press)) return;
-  playSound(name);
+  playFile(soundFor(name, name === 'gong' ? game?.match ?? null : null));
 }
 const darkQuery = typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme: dark)') : null;
 const isDark = () => darkQuery?.matches ?? false;
@@ -153,6 +178,13 @@ const netLabel = file => (NET_INFO[file] ? T.netDesc(NET_INFO[file]) : file.repl
 // lauta hyppää alas (docs/AUDITOINTI-LIGHTHOUSE.md L1). Loppu käynnistyksestä täyttää ne uudelleen.
 applyStatic();
 fillHead();
+// Version linkki kuittaa merkin, koska se avaa muutoslokin (DG:ssä versiorivi, 10.12.2026).
+$('ver').addEventListener('click', () => {
+  if (!versionBadge.unseen) return;
+  versionBadge.unseen = false;
+  store.set(SEEN_KEY, VERSION);
+  $('ver').classList.remove('ver-new');
+});
 $('editLayout').textContent = T.editLayout;
 const netText = await (await fetch(NET_FILE)).text();
 const net = fromJSON(netText);
@@ -1154,7 +1186,9 @@ function countImported(x, d) {
 // (Tommi 30.11.2026), joten otsikossa ei ole linkkiä. Kuvaus ja historia ovat Asetuksissa (netDetails). Kutsutaan alussa ja
 // kielen vaihtuessa.
 function fillHead() {
-  $('ver').textContent = VERSION;
+  const ver = $('ver');
+  ver.textContent = VERSION;
+  ver.classList.toggle('ver-new', versionBadge.unseen);
   const sub = $('sub');
   sub.textContent = '';
   const name = document.createElement('span');
@@ -3130,7 +3164,7 @@ function fillLook() {
     b.textContent = T.soundPlay;
     b.setAttribute('aria-label', T.soundPlayLabel(text));
     b.dataset.play = play;
-    b.addEventListener('click', () => playSound(play));
+    b.addEventListener('click', () => playFile(soundFor(play)));
     line.append(label, b);
     sbox.appendChild(line);
     return input;
@@ -3147,6 +3181,24 @@ function fillLook() {
     i.dataset.sound = k;
     return i;
   });
+  // Seuraavan pelin äänen laji gongin rivin alla, kuten DG:n Sound for the next match.
+  const mLabel = document.createElement('label');
+  mLabel.htmlFor = 'matchSound';
+  mLabel.className = 'sub';
+  mLabel.textContent = T.matchSoundLabel;
+  const mSel = document.createElement('select');
+  mSel.id = 'matchSound';
+  for (const v of MATCH_SOUNDS) {
+    const o = document.createElement('option');
+    o.value = v;
+    o.textContent = T.matchSounds[v];
+    mSel.appendChild(o);
+  }
+  mSel.value = snd.match;
+  mSel.addEventListener('change', () => { snd.match = mSel.value; saveSnd(); });
+  mSel.disabled = !snd.on;
+  subs.push(mSel);
+  sbox.append(mLabel, mSel);
 
   const box = $('playing');
   box.textContent = '';

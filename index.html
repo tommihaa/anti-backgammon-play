@@ -58,6 +58,28 @@
   .sub { color: var(--muted); margin: 0 0 12px; }
   .ver { font-size: .55em; font-weight: normal; color: var(--muted); }
   a.ver:hover { color: var(--link); }
+  /* Version päivitysmerkki DG Androidista (src/versiomerkki.mjs): Cube reminderin purppura kehys,
+     kuusi pulssia ja sitten ohut pysyvä (2 px, koska Chrome pyöristää 1,7 px:n viivan alaspäin). Ääriviiva ei kuulu asetteluun, joten otsikko ei siirry. */
+  .ver-new { outline: 2px solid #C77DFF; outline-offset: 3px; border-radius: 4px;
+    animation: ver-pulse 4800ms ease-in-out 1; }
+  /* Kuten DG:n reminderAttention: 400 ms nousu ja 400 ms lasku kuusi kertaa, ja väri jäähtyy
+     kuumasta punaisesta purppuraksi koko sarjan ajan. */
+  @keyframes ver-pulse {
+    0% { outline-width: 1px; outline-color: #FF4136; }
+    8.33% { outline-width: 3px; outline-color: #FA4647; }
+    16.67% { outline-width: 2px; outline-color: #F64B58; }
+    25% { outline-width: 3px; outline-color: #F15068; }
+    33.33% { outline-width: 2px; outline-color: #EC5579; }
+    41.67% { outline-width: 3px; outline-color: #E85A8A; }
+    50% { outline-width: 2px; outline-color: #E35F9A; }
+    58.33% { outline-width: 3px; outline-color: #DE64AB; }
+    66.67% { outline-width: 2px; outline-color: #DA69BC; }
+    75% { outline-width: 3px; outline-color: #D56ECD; }
+    83.33% { outline-width: 2px; outline-color: #D073DE; }
+    91.67% { outline-width: 3px; outline-color: #CC78EE; }
+    100% { outline-width: 2px; outline-color: #C77DFF; }
+  }
+  @media (prefers-reduced-motion: reduce) { .ver-new { animation: none; } }
   .net-more { grid-column: 1 / -1; margin: 0; font-size: .85rem; color: var(--muted); }
   .net-more summary { cursor: pointer; color: var(--ink); }
   .net-more p { margin: 4px 0; } .net-more h4 { margin: 10px 0 4px; color: var(--ink); } .net-more ol { margin: 0; padding-left: 20px; } .net-more li { margin: 3px 0; }
@@ -571,7 +593,7 @@
         pystynäyttö) ja tallentaa paneelien paikat, koot ja näkyvyyden kullekin muodolle erikseen
         selaimeen.</p>
         <h4>Asetukset: pelaaminen, ulkoasu, äänet</h4>
-        <p>Asetukset-valikon Pelaaminen-kohdassa valitset botin syvyyden. Sen alla näkyy käytössä oleva verkko. Otsikon alla verkon nimi on linkki, joka avaa verkon kuvauksen ja historian: sukulinjan ja verkot, jotka eivät edenneet. Nimesi-kenttään kirjoittamasi nimi näkyy pistekortissa, Arvio-paneelissa ja vienneissä. Botin nimi kertoo verkon ja syvyyden. Otsikon perässä on laudan versio. Muutokset luetellaan julkisen repon tiedostossa <a href="https://github.com/tommihaa/anti-backgammon-play/blob/main/CHANGELOG.md" target="_blank" rel="noopener">CHANGELOG.md</a>. Verkko on botin arvostelukyky eli se arvioi, kuinka hyvä asema on. Syvyys kertoo, kuinka pitkälle botti laskee samalla verkolla ennen siirtoa. Verkko pysyy samana joka syvyydellä. 0-ply on verkon suora arvio ja nopea.
+        <p>Asetukset-valikon Pelaaminen-kohdassa valitset botin syvyyden. Sen alla näkyy käytössä oleva verkko. Otsikon alla verkon nimi on linkki, joka avaa verkon kuvauksen ja historian: sukulinjan ja verkot, jotka eivät edenneet. Nimesi-kenttään kirjoittamasi nimi näkyy pistekortissa, Arvio-paneelissa ja vienneissä. Botin nimi kertoo verkon ja syvyyden. Otsikon perässä on laudan versio. Muutokset luetellaan julkisen repon tiedostossa <a href="https://github.com/tommihaa/anti-backgammon-play/blob/main/CHANGELOG.md" target="_blank" rel="noopener">CHANGELOG.md</a>. Kun lauta on päivittynyt edellisen käyntisi jälkeen, versiolla on purppura kehys, kunnes avaat sen. Verkko on botin arvostelukyky eli se arvioi, kuinka hyvä asema on. Syvyys kertoo, kuinka pitkälle botti laskee samalla verkolla ennen siirtoa. Verkko pysyy samana joka syvyydellä. 0-ply on verkon suora arvio ja nopea.
         1- ja 2-ply katsovat botin siirron jälkeen kaikki heittosi eteenpäin ja pelaavat
         vahvemmin. 2-ply vie tietokoneella yleensä alle sekunnin siirtoa kohden. Oletus on 2-ply, ja botin viesti kertoo, kauanko haku kesti. Siirtojesi analyysi
         tehdään samalla syvyydellä kuin botti pelaa. Syvemmällä haulla analyysi ilmestyy hetken
@@ -597,11 +619,17 @@
         asetusta kuten DG Androidissa. Laudalla ei ole niille omaa valintaa. Tummassa tilassa paneelit ja
         tausta ovat laudan väreissä. Vaaleassa ne ovat vaaleat ja Deco-lautakin vaalenee.
         Valinnat säilyvät selaimessa.</p>
-        <p>Äänet-kohdan Pelin äänet on oletuksena pois. Päällä nopat ja nappulat kolahtavat puuhun,
-        kuutio kolahtaa kun tuplaat tai otat vastaan ja gongi soi seuraavan pelin alkaessa.
-        Napautus pisteeseen, jolta ei voi siirtää, antaa kaksoiskolahduksen, kun Näytä painettu
+        <p>Äänet-kohdan Pelin äänet on oletuksena pois. Päällä nopat ja nappula kuulostavat laudalta:
+        kaksi noppaa puiselle backgammon-laudalle Vaahteralla, Pähkinällä, Oliivilla ja Monte Carlo X-22:lla,
+        nopat huovalle Monte Carlo variantilla ja Decolla ja nopat nahkaisesta mukista Tammi ja nahka -laudalla.
+        Huovalla nappula laskeutuu pehmeästi. Kuutio kolahtaa kun tuplaat tai otat vastaan.
+        Seuraavan pelin alkaessa soi gongi, tuulikello tai koulukello sen mukaan mitä valitset
+        kohdassa Mikä ääni. Joka ottelulle oma antaa jokaiselle ottelulle oman äänen, joka pysyy
+        ottelun kaikissa peleissä. Napautus pisteeseen, jolta ei voi siirtää, antaa kaksoiskolahduksen, kun Näytä painettu
         piste on päällä. Ruuduilla jätät yksittäisen äänen pois. Rivin <kbd>Kuuntele</kbd> soittaa äänen,
-        jotta kuulet sen ennen päätöstä, myös kun Pelin äänet on pois. Äänet ovat DG Androidista.</p>
+        jotta kuulet sen ennen päätöstä, myös kun Pelin äänet on pois. Äänet ovat samat kuin DG Androidissa. Kuutio, gongi ja
+        ohi-napautus on tehty sovellusta varten, nopat ja nappula ovat Freesoundin CC0-äänityksiä ja
+        tuulikello ja koulukello Wikimedia Commonsin public domain -äänityksiä.</p>
         <h4>Siirtoanalyysi</h4>
         <p>Jokaista siirtoasi verrataan verkon parhaaseen siirtoon verkon omalla arviolla botin
         syvyydellä. Ero on
@@ -789,7 +817,7 @@
         recognises the shape of the screen (wide landscape, landscape or portrait) and keeps the
         places, sizes and visibility of the panels for each shape separately in the browser.</p>
         <h4>Settings: playing, appearance, sounds</h4>
-        <p>Under Playing in the Settings menu you choose the bot's depth. Below it is the network in use. Under the title the network's name is a link that opens its description and history: the lineage and the networks that did not go on. The name you write in Your name shows on the score card, in the Evaluation panel and in the exports, and the bot's name tells its network and depth. The title is followed by the board's version, and the changes are listed in <a href="https://github.com/tommihaa/anti-backgammon-play/blob/main/CHANGELOG.md" target="_blank" rel="noopener">CHANGELOG.md</a> in the public repository. The network is the bot's judgement, which evaluates how good a position is, and depth is how far the bot calculates with the same network before moving. The network is the same at every depth. 0-ply is the network's direct evaluation and
+        <p>Under Playing in the Settings menu you choose the bot's depth. Below it is the network in use. Under the title the network's name is a link that opens its description and history: the lineage and the networks that did not go on. The name you write in Your name shows on the score card, in the Evaluation panel and in the exports, and the bot's name tells its network and depth. The title is followed by the board's version, and the changes are listed in <a href="https://github.com/tommihaa/anti-backgammon-play/blob/main/CHANGELOG.md" target="_blank" rel="noopener">CHANGELOG.md</a> in the public repository. When the board has been updated since your last visit, the version has a purple frame until you open it. The network is the bot's judgement, which evaluates how good a position is, and depth is how far the bot calculates with the same network before moving. The network is the same at every depth. 0-ply is the network's direct evaluation and
         fast. 1-ply and 2-ply look ahead through all your rolls after the bot's move and play
         stronger. On a computer 2-ply usually takes less than a second per move. The default is 2-ply, and the bot's message tells how long the search took. Your moves are
         analysed at the same depth as the bot plays, so with a deeper search the analysis appears
@@ -814,11 +842,17 @@
         the device or browser setting as in DG Android, and the board has no switch of its own for them.
         In dark mode the panels and background take the colours of the board. In light mode they are
         light and the Deco board turns light too. Your choices are kept in the browser.</p>
-        <p>Game sounds under Sounds is off by default. When it is on, the dice and the checkers knock
-        on wood, the cube knocks when you double or take and a gong sounds when the next game starts.
+        <p>Game sounds under Sounds is off by default. When it is on, the dice and a moving checker sound
+        like the board: two dice thrown on a wooden backgammon board for Maple, Walnut, Olive and Monte Carlo X-22,
+        dice rolling onto felt for Monte Carlo variant and Deco, and dice from a leather cup for Oak leather.
+        On felt the checker lands softly. The cube knocks when you double or take. When the next game
+        starts, a gong, a wind chime or a school bell sounds, as you choose under Which sound. A different
+        one each match gives every match its own sound, which stays for all its games.
         A tap on a point you can't move from gives a double knock when Show which point I'm pressing
         is on. The boxes leave out one sound at a time. <kbd>Play</kbd> on each row lets you hear the sound
-        before you decide, even while Game sounds is off. The sounds come from DG Android.</p>
+        before you decide, even while Game sounds is off. The sounds are the same as in DG Android. The cube, the gong
+        and the miss were made for it, the dice and the checkers are CC0 recordings from Freesound, and the
+        wind chime and the school bell are public domain recordings from Wikimedia Commons.</p>
         <h4>Move analysis</h4>
         <p>Each of your moves is compared with the network's best move, using the network's own
         evaluation at the bot's depth. The difference is cubeless equity. In the move list of the Game panel ?! is
@@ -1019,7 +1053,7 @@
         Hochformat) und speichert Platz, Größe und Sichtbarkeit der Panels für jede Form getrennt im
         Browser.</p>
         <h4>Einstellungen: Spielen, Aussehen, Töne</h4>
-        <p>Unter Spielen im Einstellungen-Menü wählst du die Suchtiefe des Bots. Darunter steht das verwendete Netz. Unter dem Titel ist der Name des Netzes ein Link, der seine Beschreibung und Geschichte öffnet: die Abstammung und die Netze, die nicht weitergekommen sind. Der Name in Dein Name erscheint auf der Punktekarte, im Bewertung-Panel und in den Exporten, und der Name des Bots nennt sein Netz und seine Tiefe. Hinter dem Titel steht die Version des Bretts, und die Änderungen stehen in <a href="https://github.com/tommihaa/anti-backgammon-play/blob/main/CHANGELOG.md" target="_blank" rel="noopener">CHANGELOG.md</a> im öffentlichen Repository. Das Netz ist das Urteilsvermögen des Bots, das bewertet, wie gut eine Stellung ist, und die Suchtiefe sagt, wie weit der Bot mit demselben Netz vor dem Zug rechnet. Das Netz ist in jeder Tiefe dasselbe. 0-ply ist die direkte
+        <p>Unter Spielen im Einstellungen-Menü wählst du die Suchtiefe des Bots. Darunter steht das verwendete Netz. Unter dem Titel ist der Name des Netzes ein Link, der seine Beschreibung und Geschichte öffnet: die Abstammung und die Netze, die nicht weitergekommen sind. Der Name in Dein Name erscheint auf der Punktekarte, im Bewertung-Panel und in den Exporten, und der Name des Bots nennt sein Netz und seine Tiefe. Hinter dem Titel steht die Version des Bretts, und die Änderungen stehen in <a href="https://github.com/tommihaa/anti-backgammon-play/blob/main/CHANGELOG.md" target="_blank" rel="noopener">CHANGELOG.md</a> im öffentlichen Repository. Wurde das Brett seit deinem letzten Besuch aktualisiert, hat die Version einen lila Rahmen, bis du sie öffnest. Das Netz ist das Urteilsvermögen des Bots, das bewertet, wie gut eine Stellung ist, und die Suchtiefe sagt, wie weit der Bot mit demselben Netz vor dem Zug rechnet. Das Netz ist in jeder Tiefe dasselbe. 0-ply ist die direkte
         Bewertung des Netzes und schnell. 1-ply und 2-ply schauen nach dem Zug des Bots alle deine
         Würfe voraus und spielen stärker. 2-ply dauert am Computer meist weniger als eine Sekunde pro Zug.
         Standard ist 2-ply, und die Meldung des Bots sagt, wie lange die Suche gedauert hat. Deine
@@ -1050,12 +1084,17 @@
         dunkler Modus folgen wie in DG Android der Einstellung des Geräts oder Browsers. Das Brett hat
         dafür keine eigene Auswahl. Im dunklen Modus tragen Panels und Hintergrund die Farben des Bretts.
         Im hellen Modus sind sie hell und auch das Deco-Brett wird hell. Deine Auswahl bleibt im Browser gespeichert.</p>
-        <p>Spielgeräusche unter Töne ist standardmäßig aus. Wenn es an ist, klopfen Würfel und Steine
-        auf Holz, der Würfel klopft, wenn du verdoppelst oder annimmst, und ein Gong ertönt, wenn das
-        nächste Spiel beginnt. Ein Tippen auf einen Punkt ohne möglichen Zug gibt ein doppeltes
+        <p>Spielgeräusche unter Töne ist standardmäßig aus. Wenn es an ist, klingen Würfel und ein gezogener
+        Stein wie das Brett: zwei Würfel auf einem hölzernen Backgammonbrett bei Ahorn, Nussbaum, Olive und
+        Monte Carlo X-22, Würfel auf Filz bei Monte Carlo variant und Deco und Würfel aus einem Lederbecher bei
+        Eiche und Leder. Auf Filz landet der Stein weich. Der Dopplerwürfel klopft, wenn du verdoppelst oder
+        annimmst. Beginnt das nächste Spiel, ertönt ein Gong, ein Windspiel oder eine Schulglocke, wie du unter
+        Welcher Ton wählst. Jedes Match ein eigener gibt jedem Match seinen eigenen Ton, der für alle seine Spiele bleibt. Ein Tippen auf einen Punkt ohne möglichen Zug gibt ein doppeltes
         Klopfen, wenn Gedrückten Punkt zeigen an ist. Mit den Kästchen lässt du einzelne Töne weg.
         <kbd>Anhören</kbd> in jeder Zeile spielt den Ton vor der Entscheidung, auch wenn Spielgeräusche aus ist.
-        Die Töne stammen aus DG Android.</p>
+        Die Töne sind dieselben wie in DG Android. Dopplerwürfel, Gong und
+        Fehltippen wurden dafür gemacht, Würfel und Steine sind CC0-Aufnahmen von Freesound, Windspiel und
+        Schulglocke gemeinfreie Aufnahmen von Wikimedia Commons.</p>
         <h4>Zuganalyse</h4>
         <p>Jeder deiner Züge wird mit dem besten Zug des Netzes verglichen, nach der eigenen Bewertung
         des Netzes in der Suchtiefe des Bots. Der Unterschied ist Equity ohne Würfel. In der Zugliste
@@ -1261,7 +1300,7 @@
         (paysage large, paysage ou portrait) et conserve dans le navigateur la place, la taille et la
         visibilité des panneaux pour chaque forme séparément.</p>
         <h4>Réglages&nbsp;: jeu, apparence, sons</h4>
-        <p>Sous Jeu, dans le menu Réglages, vous choisissez la profondeur du bot. En dessous figure le réseau utilisé. Sous le titre, le nom du réseau est un lien qui ouvre sa description et son historique : la lignée et les réseaux non retenus. Le nom saisi dans Votre nom apparaît sur la carte de score, dans le panneau Évaluation et dans les exports, et le nom du bot indique son réseau et sa profondeur. Le titre est suivi de la version du plateau, et les changements sont listés dans <a href="https://github.com/tommihaa/anti-backgammon-play/blob/main/CHANGELOG.md" target="_blank" rel="noopener">CHANGELOG.md</a> du dépôt public. Le réseau est le jugement du bot, qui évalue la qualité d'une position, et la profondeur indique jusqu'où le bot calcule avec ce même réseau avant de jouer. Le réseau est le même à toutes les profondeurs. Le 0-ply est
+        <p>Sous Jeu, dans le menu Réglages, vous choisissez la profondeur du bot. En dessous figure le réseau utilisé. Sous le titre, le nom du réseau est un lien qui ouvre sa description et son historique : la lignée et les réseaux non retenus. Le nom saisi dans Votre nom apparaît sur la carte de score, dans le panneau Évaluation et dans les exports, et le nom du bot indique son réseau et sa profondeur. Le titre est suivi de la version du plateau, et les changements sont listés dans <a href="https://github.com/tommihaa/anti-backgammon-play/blob/main/CHANGELOG.md" target="_blank" rel="noopener">CHANGELOG.md</a> du dépôt public. Si le plateau a été mis à jour depuis votre dernière visite, la version porte un cadre violet jusqu'à ce que vous l'ouvriez. Le réseau est le jugement du bot, qui évalue la qualité d'une position, et la profondeur indique jusqu'où le bot calcule avec ce même réseau avant de jouer. Le réseau est le même à toutes les profondeurs. Le 0-ply est
         l'évaluation directe du réseau et il est rapide. Le 1-ply et le 2-ply examinent tous vos
         lancers après le coup du bot et jouent plus fort. Sur un ordinateur, le 2-ply prend en général
         moins d'une seconde par coup. Le réglage par défaut est 2-ply, et le message du
@@ -1292,11 +1331,17 @@
         pour eux. En mode sombre, les panneaux et le fond prennent les couleurs du plateau. En mode clair,
         ils sont clairs et le plateau Deco devient clair lui aussi.
         Vos choix sont conservés dans le navigateur.</p>
-        <p>Sons du jeu, sous Sons, est désactivé par défaut. Activé, les dés et les dames frappent le
-        bois, le videau frappe quand vous doublez ou acceptez et un gong retentit au début de la
-        partie suivante. Toucher une case sans coup possible donne un double coup quand Afficher la
+        <p>Sons du jeu, sous Sons, est désactivé par défaut. Activé, les dés et la dame déplacée sonnent
+        comme le plateau : deux dés lancés sur un plateau de backgammon en bois pour Érable, Noyer, Olivier et
+        Monte Carlo X-22, des dés roulant sur du feutre pour Monte Carlo variant et Deco, et des dés sortis d'un
+        gobelet en cuir pour Chêne et cuir. Sur le feutre, la dame se pose doucement. Le videau frappe quand
+        vous doublez ou acceptez. Au début de la partie suivante retentit un gong, un carillon éolien ou une
+        cloche d'école, selon votre choix sous Quel son. Un différent pour chaque match donne à chaque match
+        son propre son, qui reste pour toutes ses parties. Toucher une case sans coup possible donne un double coup quand Afficher la
         case touchée est activé. Les cases à cocher retirent un son à la fois. <kbd>Écouter</kbd> sur chaque ligne fait entendre le son
-        avant de décider, même quand Sons du jeu est désactivé. Les sons viennent de DG Android.</p>
+        avant de décider, même quand Sons du jeu est désactivé. Les sons sont les mêmes que dans DG Android. Le videau, le gong
+        et le toucher manqué ont été créés pour lui, les dés et les dames sont des enregistrements CC0 de Freesound,
+        le carillon et la cloche des enregistrements du domaine public de Wikimedia Commons.</p>
         <h4>Analyse des coups</h4>
         <p>Chacun de vos coups est comparé au meilleur coup du réseau, selon la propre évaluation du
         réseau à la profondeur du bot. L'écart est de l'équité sans videau. Dans la liste des coups du
