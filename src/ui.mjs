@@ -164,7 +164,7 @@ const saveMatch = () => store.set('ab-ottelu', match);
 const matchOver = () => match.limit !== null && pen.some(x => x >= match.limit);
 // Vastustajan verkko. Valinta ja vertailu: Kaanon/Anti-Backgammon §4.
 // index.html esilataa saman tiedoston (rel=preload), ja test/sivu.test.mjs pitää polut samoina.
-export const NET_FILE = 'verkot/syvyys/pitka-s10-kal.json';
+export const NET_FILE = 'verkot/syvyys/pitka3-s4-kal.json';
 // Verkon kuvaus vientiin ilman tiedostonimen suomenkielisiä termejä (Tommin valinta 14.11.2026:
 // kuvaus eikä uutta nimeä). Lähde: Kaanon/Anti-Backgammon/ANTI-BACKGAMMON.md §4 ja
 // mittaukset/06-aineisto-ja-viimeistely.md. Tuntematon verkko näytetään tiedostonimellä.
@@ -172,6 +172,7 @@ const NET_INFO = {
   'verkot/jatko-raw-g4-p3000.json': { base: 'g4', positions: 60000, hidden: 40, passes: 3000 },
   'verkot/raja-itsepeli/s14-kal.json': { base: 'g4', positions: 60000, hidden: 40, passes: 3000, selfPlay: 100000 },
   'verkot/syvyys/pitka-s10-kal.json': { base: 'g4', positions: 60000, layers: [80, 40], passes: 3000, selfPlay: 300000 },
+  'verkot/syvyys/pitka3-s4-kal.json': { base: 'g4', positions: 60000, layers: [80, 40], passes: 3000, selfPlay: 700000 },
 };
 const netLabel = file => (NET_INFO[file] ? T.netDesc(NET_INFO[file]) : file.replace(/^.*\//, ''));
 // Otsikkorivi täytetään ennen verkon odotusta. Muuten se saa tekstinsä vasta verkon saavuttua ja

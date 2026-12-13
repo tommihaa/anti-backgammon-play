@@ -4,6 +4,16 @@ Changes to the Anti-Backgammon board at https://tommihaa.github.io/anti-backgamm
 The version is shown next to the title. A new feature raises the middle number and a fix the
 last one.
 
+## [0.21.0] - 2026-12-13
+
+### Changed
+
+- The bot has a new network, g4-0.21.0. It has the same structure as g4-0.19.0 and continues its
+  training: 400,000 more self-play games with draw offers, 700,000 in all. Against two fixed
+  opponents it got a share of the penalty points 2.0 and 1.1 percentage points smaller than
+  g4-0.19.0 in 40,000 games each. The bot is as fast as before.
+- Draw offers in long games now use a table measured with the new network.
+
 ## [0.20.0] - 2026-12-12
 
 ### Added

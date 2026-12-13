@@ -9,7 +9,7 @@
 // Laudan verkon lyhyt nimi botin nimeen ja otsikkoriville. Avain on verkon tiedosto. Ulospäin nimi on
 // sukupolvi ja laudan versio, joka julkaisi verkon (Tommi 30.11.2026, Kaanon §4 › Nimet ulospäin).
 // Uusi laudan verkko saa sen version numeron, jossa se julkaistaan. Tarkka versio näkyy vain Asetuksissa.
-export const NET_SHORT = { 'verkot/jatko-raw-g4-p3000.json': 'g4-0.1.0', 'verkot/raja-itsepeli/s14-kal.json': 'g4-0.17.0', 'verkot/syvyys/pitka-s10-kal.json': 'g4-0.19.0' };
+export const NET_SHORT = { 'verkot/jatko-raw-g4-p3000.json': 'g4-0.1.0', 'verkot/raja-itsepeli/s14-kal.json': 'g4-0.17.0', 'verkot/syvyys/pitka-s10-kal.json': 'g4-0.19.0', 'verkot/syvyys/pitka3-s4-kal.json': 'g4-0.21.0' };
 // Saman verkon aiemmat lyhyet nimet. Peli tallentaa botin nimen alkaessaan, joten ennen nimen vaihtoa
 // pelatussa pelissä on vanha nimi (Tommin havainto 26.11.2026: g4-jatko ja g4-ft näyttivät eri
 // verkoilta). Vanha nimi näytetään nykyisellä. Lista vain kasvaa, ja jokainen vanha nimi osoittaa
@@ -17,7 +17,7 @@ export const NET_SHORT = { 'verkot/jatko-raw-g4-p3000.json': 'g4-0.1.0', 'verkot
 export const NET_OLD_SHORT = { 'g4-jatko': 'g4-0.1.0', 'g4-ft': 'g4-0.1.0' };
 // Verkon kirjain aseman linkissä (src/tuonti.mjs). Lista vain kasvaa: vanhan linkin kirjain ei saa
 // vaihtaa merkitystä, kun laudan verkko vaihtuu.
-export const NET_CODE = { 'verkot/jatko-raw-g4-p3000.json': 'a', 'verkot/raja-itsepeli/s14-kal.json': 'b', 'verkot/syvyys/pitka-s10-kal.json': 'c' };
+export const NET_CODE = { 'verkot/jatko-raw-g4-p3000.json': 'a', 'verkot/raja-itsepeli/s14-kal.json': 'b', 'verkot/syvyys/pitka-s10-kal.json': 'c', 'verkot/syvyys/pitka3-s4-kal.json': 'd' };
 
 const LINE = {
   fi: [
@@ -30,7 +30,8 @@ const LINE = {
     ['g4', '4.11.2026', 'held', 'Opettajana g3 3-plyllä. Sai 48,5 % rangaistuspisteistä opettajaa vastaan 2000 pelissä eli pääsi tasolle. Siitä tuli jatko-opetuksen pohja.'],
     ['g4-ft', '6.11.2026', 'up', 'g4:n opetusta jatkettiin (englanniksi fine-tuned, lyhenne ft) 60 000 tallennetulla asemalla ja 3000 viimeistelykerralla. Voittaa g3:n otteluista rajaan 7 69 % 0-plyllä ja 66 % 2-plyllä. Laudan verkko 6.11.–7.12.2026.'],
     ['g4-td', '7.12.2026', 'up', 'g4-ft:n opetusta jatkettiin TD-itsepelillä: 100 000 peliä tasapelitarjouksen kanssa 15 siemenellä. Paras sai g4-ft:tä vastaan 46,8 % rangaistuspisteistä 40 000 uudessa pelissä. Sen arviot olivat liian suuria, joten ne kalibroitiin ennen kuutiopäätöksiä. Laudan verkko 7.–12.12.2026.'],
-    ['g4-deep', '12.12.2026', 'up', 'Uusi rakenne: kaksi piilokerrosta (80 ja 40 solmua) yhden 40 solmun sijaan. Opetettiin satunnaisesta alusta samoilla g3:n arvioimilla 60 000 asemalla kuin g4-ft ja sen jälkeen 300 000 itsepelillä. Kahta kiinteää vastustajaa vastaan se sai 5,6 ja 4,3 prosenttiyksikköä pienemmän osuuden rangaistuspisteistä kuin g4-td 40 000 pelissä. Laudan verkko 12.12.2026 alkaen.'],
+    ['g4-deep', '12.12.2026', 'up', 'Uusi rakenne: kaksi piilokerrosta (80 ja 40 solmua) yhden 40 solmun sijaan. Opetettiin satunnaisesta alusta samoilla g3:n arvioimilla 60 000 asemalla kuin g4-ft ja sen jälkeen 300 000 itsepelillä. Kahta kiinteää vastustajaa vastaan se sai 5,6 ja 4,3 prosenttiyksikköä pienemmän osuuden rangaistuspisteistä kuin g4-td 40 000 pelissä. Laudan verkko 12.–13.12.2026.'],
+    ['g4-deep-td', '13.12.2026', 'up', 'g4-deepin itsepeliä jatkettiin kahdesti 200 000 pelillä tasapelitarjouksen kanssa, yhteensä 700 000 itsepeliä. Kahta kiinteää vastustajaa vastaan se sai 2,0 ja 1,1 prosenttiyksikköä pienemmän osuuden rangaistuspisteistä kuin g4-deep 40 000 pelissä. Jälkimmäinen jatko ei enää parantanut tulosta merkitsevästi toista vastustajaa vastaan, joten itsepeli on tällä verkon koolla kyllästymässä. Laudan verkko 13.12.2026 alkaen.'],
   ],
   en: [
     ['Rule bots', '25 Oct 2026', 'up', 'A hand-written evaluation: pip difference and the price of a borne-off checker. Depth 2, which counts the opponent\'s forced moves, beat depth 1: 42 vs. 358 penalty points.'],
@@ -42,7 +43,8 @@ const LINE = {
     ['g4', '4 Nov 2026', 'held', 'g3 at 3-ply as the teacher. It got 48.5% of the penalty points against the teacher in 2000 games, so it reached its level. It became the base for further training.'],
     ['g4-ft', '6 Nov 2026', 'up', 'g4 was fine-tuned ("ft"): its training was continued on 60,000 stored positions with 3000 fine-tuning passes. It wins 69% of matches to 7 against g3 at 0-ply and 66% at 2-ply. The board\'s network from 6 November to 7 December 2026.'],
     ['g4-td', '7 Dec 2026', 'up', 'g4-ft was trained further by TD self-play: 100,000 games with draw offers, on 15 seeds. The best got 46.8% of the penalty points against g4-ft in 40,000 new games. Its estimates were too high, so they were calibrated before cube decisions. The board\'s network from 7 to 12 December 2026.'],
-    ['g4-deep', '12 Dec 2026', 'up', 'A new structure: two hidden layers (80 and 40 units) instead of one of 40. Trained from scratch on the same 60,000 positions evaluated by g3 as g4-ft, then by 300,000 self-play games. Against two fixed opponents it got a share of the penalty points 5.6 and 4.3 percentage points smaller than g4-td in 40,000 games. The board\'s network since 12 December 2026.'],
+    ['g4-deep', '12 Dec 2026', 'up', 'A new structure: two hidden layers (80 and 40 units) instead of one of 40. Trained from scratch on the same 60,000 positions evaluated by g3 as g4-ft, then by 300,000 self-play games. Against two fixed opponents it got a share of the penalty points 5.6 and 4.3 percentage points smaller than g4-td in 40,000 games. The board\'s network on 12 and 13 December 2026.'],
+    ['g4-deep-td', '13 Dec 2026', 'up', 'g4-deep was trained further by self-play twice, 200,000 games with draw offers each time, 700,000 self-play games in all. Against two fixed opponents it got a share of the penalty points 2.0 and 1.1 percentage points smaller than g4-deep in 40,000 games. The second continuation no longer improved the result significantly against one of the opponents, so self-play is saturating at this network size. The board\'s network since 13 December 2026.'],
   ],
   de: [
     ['Regelbots', '25.10.2026', 'up', 'Eine von Hand geschriebene Bewertung: Pip-Differenz und der Preis eines abgetragenen Steins. Tiefe 2, die die Zwangszüge des Gegners berechnet, schlug Tiefe 1: 42 zu 358 Strafpunkte.'],
@@ -54,7 +56,8 @@ const LINE = {
     ['g4', '4.11.2026', 'held', 'g3 mit 3-ply als Lehrer. 48,5 % der Strafpunkte gegen den Lehrer in 2000 Spielen, also auf dessen Niveau. Es wurde die Grundlage für das Weitertraining.'],
     ['g4-ft', '6.11.2026', 'up', 'Das Training von g4 wurde (englisch fine-tuned, daher „ft“) mit 60.000 gespeicherten Stellungen und 3000 Feinabstimmungsdurchläufen fortgesetzt. Es gewinnt gegen g3 69 % der Matches bis 7 mit 0-ply und 66 % mit 2-ply. Netz des Bretts vom 6.11. bis 7.12.2026.'],
     ['g4-td', '7.12.2026', 'up', 'g4-ft wurde mit TD-Selbstspiel weitertrainiert: 100.000 Spiele mit Remisangeboten auf 15 Seeds. Das beste bekam gegen g4-ft 46,8 % der Strafpunkte in 40.000 neuen Spielen. Seine Schätzungen waren zu hoch, daher wurden sie vor den Würfelentscheidungen kalibriert. Netz des Bretts vom 7. bis 12.12.2026.'],
-    ['g4-deep', '12.12.2026', 'up', 'Eine neue Struktur: zwei verdeckte Schichten (80 und 40 Neuronen) statt einer mit 40. Von Grund auf trainiert mit denselben 60.000 von g3 bewerteten Stellungen wie g4-ft, danach mit 300.000 Selbstspielen. Gegen zwei feste Gegner bekam es einen um 5,6 und 4,3 Prozentpunkte kleineren Anteil der Strafpunkte als g4-td in 40.000 Spielen. Netz des Bretts seit 12.12.2026.'],
+    ['g4-deep', '12.12.2026', 'up', 'Eine neue Struktur: zwei verdeckte Schichten (80 und 40 Neuronen) statt einer mit 40. Von Grund auf trainiert mit denselben 60.000 von g3 bewerteten Stellungen wie g4-ft, danach mit 300.000 Selbstspielen. Gegen zwei feste Gegner bekam es einen um 5,6 und 4,3 Prozentpunkte kleineren Anteil der Strafpunkte als g4-td in 40.000 Spielen. Netz des Bretts am 12. und 13.12.2026.'],
+    ['g4-deep-td', '13.12.2026', 'up', 'g4-deep wurde zweimal mit je 200.000 Selbstspielen mit Remisangeboten weitertrainiert, insgesamt 700.000 Selbstspiele. Gegen zwei feste Gegner bekam es einen um 2,0 und 1,1 Prozentpunkte kleineren Anteil der Strafpunkte als g4-deep in 40.000 Spielen. Die zweite Fortsetzung verbesserte das Ergebnis gegen einen der Gegner nicht mehr signifikant, das Selbstspiel sättigt also bei dieser Netzgröße. Netz des Bretts seit 13.12.2026.'],
   ],
   fr: [
     ['Bots à règles', '25/10/2026', 'up', 'Une évaluation écrite à la main : écart de pips et prix d\'une dame sortie. La profondeur 2, qui calcule les coups forcés de l\'adversaire, a battu la profondeur 1 : 42 contre 358 points de pénalité.'],
@@ -66,7 +69,8 @@ const LINE = {
     ['g4', '4/11/2026', 'held', 'g3 à 3-ply comme professeur. 48,5 % des points de pénalité contre le professeur en 2000 parties : il a atteint son niveau. Il est devenu la base de l\'entraînement prolongé.'],
     ['g4-ft', '6/11/2026', 'up', 'L\'entraînement de g4 a été prolongé (en anglais fine-tuned, d\'où « ft ») sur 60 000 positions enregistrées avec 3000 passes d\'affinage. Il gagne 69 % des matchs en 7 contre g3 à 0-ply et 66 % à 2-ply. Réseau du plateau du 6/11 au 7/12/2026.'],
     ['g4-td', '7/12/2026', 'up', 'g4-ft a été entraîné plus longtemps en auto-jeu TD : 100 000 parties avec propositions de nulle, sur 15 graines. Le meilleur a pris 46,8 % des points de pénalité contre g4-ft en 40 000 nouvelles parties. Ses estimations étaient trop élevées : elles ont été calibrées avant les décisions de videau. Réseau du plateau du 7 au 12/12/2026.'],
-    ['g4-deep', '12/12/2026', 'up', 'Une nouvelle structure : deux couches cachées (80 et 40 neurones) au lieu d\'une de 40. Entraîné à partir de zéro sur les mêmes 60 000 positions évaluées par g3 que g4-ft, puis par 300 000 parties en auto-jeu. Contre deux adversaires fixes, il a pris une part des points de pénalité inférieure de 5,6 et 4,3 points de pourcentage à celle de g4-td en 40 000 parties. Réseau du plateau depuis le 12/12/2026.'],
+    ['g4-deep', '12/12/2026', 'up', 'Une nouvelle structure : deux couches cachées (80 et 40 neurones) au lieu d\'une de 40. Entraîné à partir de zéro sur les mêmes 60 000 positions évaluées par g3 que g4-ft, puis par 300 000 parties en auto-jeu. Contre deux adversaires fixes, il a pris une part des points de pénalité inférieure de 5,6 et 4,3 points de pourcentage à celle de g4-td en 40 000 parties. Réseau du plateau les 12 et 13/12/2026.'],
+    ['g4-deep-td', '13/12/2026', 'up', 'g4-deep a été entraîné plus longtemps en auto-jeu, deux fois 200 000 parties avec propositions de nulle, soit 700 000 parties en auto-jeu au total. Contre deux adversaires fixes, il a pris une part des points de pénalité inférieure de 2,0 et 1,1 points de pourcentage à celle de g4-deep en 40 000 parties. La seconde prolongation n\'a plus amélioré le résultat de façon significative contre l\'un des adversaires : l\'auto-jeu sature à cette taille de réseau. Réseau du plateau depuis le 13/12/2026.'],
   ],
 };
 
