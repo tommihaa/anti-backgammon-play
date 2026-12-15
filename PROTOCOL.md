@@ -2,8 +2,10 @@
 
 The board can let an external engine play instead of its own bot. This file describes how the
 board talks to such an engine, so that anyone can write one in any language. The board's own
-engine is developed in a private repository. It speaks both protocols below, and the board's
-client code is `src/protokolla.mjs` and `src/ui.mjs` in this repository.
+engine is `createEngine` in `src/protokolla.mjs` in this repository, and it uses the board's
+network. It speaks both protocols below. The board's client code is in the same file and in
+`src/ui.mjs`. Its command line wrapper, the bridge for the browser and the other networks are
+developed in a private repository.
 
 The rules are those of the page (Rules panel). An engine names the rules it plays, and the board
 refuses an engine whose rules differ. The current rules version is `anti-backgammon-2026-11`.

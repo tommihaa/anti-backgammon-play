@@ -365,17 +365,28 @@ export function twoPlySoft(net, s, p) {
   return sum / 36;
 }
 
+// Siirtosuodatin gnubg:n tapaan (kompositioauditointi H4, 15.12.2026): siirrot { pl, x } p:n
+// 0-ply-arvion x mukaan parhaasta alkaen, enintään keep kappaletta. Syvä haku arvioi vain nämä.
+// Ulos pelattu siirto on arvoltaan 0. Lajittelu on vakaa, joten tasatilanteessa legalPlaysin järjestys
+// säilyy. keep = Infinity palauttaa koko järjestyksen. Ennen tätä suodatin oli neljänä kopiona
+// (netBot, analyysin rankPlays ja rollBest sekä rolloutMove) ja oletus 5 viidessä paikassa.
+// Tasatilanteen ratkaisu kuuluu kutsujalle: netBot arpoo, analyysi ottaa ensimmäisen.
+export const FILTER_KEEP = 5;
+export function filterPlays(net, plays, p, keep = FILTER_KEEP) {
+  const ranked = plays.map(pl => ({ pl, x: exited(pl.s[p]) ? 0 : value(net, pl.s, p) })).sort((a, b) => b.x - a.x);
+  return keep < ranked.length ? ranked.slice(0, keep) : ranked;
+}
+
 // Verkkobotti valitsee siirron, jonka jälkeinen asema on verkon mukaan sille paras. ply 0 arvioi
-// jokaisen siirron kerran. ply ≥ 1 arvioi n-ply-haulla vain 0-ply-arvion parhaat `keep` siirtoa
-// (gnubg:n siirtosuodatin). Oletus ply 0 on sama botti kuin ennen. pehmea vaihtaa 2-plyn twoPlySoftiin.
-export function netBot(net, ply = 0, keep = 5, pehmea = false) {
+// jokaisen siirron kerran. ply ≥ 1 arvioi n-ply-haulla vain filterPlaysin `keep` siirtoa.
+// Oletus ply 0 on sama botti kuin ennen. pehmea vaihtaa 2-plyn twoPlySoftiin.
+export function netBot(net, ply = 0, keep = FILTER_KEEP, pehmea = false) {
   return (s, p, d1, d2, rng) => {
     let plays = legalPlays(s, p, d1, d2);
     const v0 = pl => (exited(pl.s[p]) ? 0 : value(net, pl.s, p));
     let score = v0;
     if (ply > 0) {
-      const scored = plays.map(pl => [v0(pl), pl]).sort((x, y) => y[0] - x[0]);
-      plays = scored.slice(0, keep).map(([, pl]) => pl);
+      plays = filterPlays(net, plays, p, keep).map(e => e.pl);
       const haku = pehmea && ply === 2 ? twoPlySoft : PLY[ply];
       score = pl => (exited(pl.s[p]) ? 0 : haku(net, pl.s, p));
     }

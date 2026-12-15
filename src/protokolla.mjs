@@ -32,11 +32,11 @@
 // Toisto (n) on sallittu jäsennyksessä, esimerkiksi 13/11(2).
 
 import { legalPlays, key, clone, BAR } from './engine.mjs';
-import { applyMove } from './analyysi.mjs';
+import { applyMove, moveText, BAR_PROTOCOL } from './merkinta.mjs';
 import { toXGID, fromXGID } from './xgid.mjs';
 import { netBot, netCube } from './verkko.mjs';
 import { tablePolicy, MATCH_LIMIT } from './kuutio.mjs';
-import { newStall, observe, stuck, botOffers, botAccepts } from './jumi.mjs';
+import { newStall, turnStart, stuck, botOffers, botAccepts } from './jumi.mjs';
 import { VERSION } from './versio.mjs';
 
 export const PROTOCOL = 1;
@@ -54,15 +54,8 @@ export function bgapPositionLine(g, q, half) {
   return `position ${toXGID({ ...g, s: f(g.s), pen: f(g.pen), cube: { ...g.cube, owner }, turn: 0 })} half ${half}`;
 }
 
-// Siirron merkintä: osasiirrot suurimmasta lähtöpisteestä alkaen, kuten src/analyysi.mjs notation.
-export function formatMove(base, p, moves) {
-  if (!moves.length) return 'none';
-  const tmp = clone(base);
-  return moves.map(([f, t]) => ({ f, t, hit: applyMove(tmp, p, f, t) }))
-    .sort((a, b) => b.f - a.f || b.t - a.t)
-    .map(({ f, t, hit }) => `${f === BAR ? 'bar' : f}/${t <= 0 ? 'off' : t}${hit ? '*' : ''}`)
-    .join(' ');
-}
+// Siirron merkintä src/merkinta.mjs:n moveTextillä muurin muodossa bar/. Tyhjä siirto on none.
+export const formatMove = (base, p, moves) => (moves.length ? moveText(base, p, moves, BAR_PROTOCOL) : 'none');
 
 // Jäsentää siirron ja palauttaa laillisen siirron ({ s, moves, hits }) tai null. plays on valmiiksi
 // laskettu legalPlays-lista, jos kutsujalla on se.
@@ -123,10 +116,14 @@ export function createEngine(net, { ply = 0, name = 'Anti-Backgammon', author = 
     const p = pos.turn, c = cubeOf(pos);
     // Jumin tunnistus näkee vain ne vuorot, joilla moottorilta kysytään (Kaanon §5 kohta 9).
     if (half < lastHalf) stall = newStall();
-    if (half !== lastHalf) observe(stall, half, pos.s, 0, policy.winProb(pos.s, p));
+    // Tunnistus on moottorin omasta näkökulmasta: vuorossa oleva on sen pelaaja 0, joten arviosarjaan
+    // kirjataan vuorossa olevan arvio (src/jumi.mjs turnStart). Sama kysely uudelleen samalla
+    // puolisiirrolla ei kirjaa vuoroa toista kertaa, joten päätös lasketaan silloin suoraan.
+    const own = (s, q) => policy.winProb(s, q === 0 ? p : 1 - p);
+    if (half !== lastHalf) turnStart(stall, half, pos.s, 0, own);
     lastHalf = half;
     if (c.double(pos.s, p, pos.cube)) return 'double';
-    if (allowDraw && botOffers(policy.winProb(pos.s, p), half, stuck(stall))) return 'draw';
+    if (allowDraw && botOffers(own(pos.s, 0), half, stuck(stall))) return 'draw';
     return 'roll';
   };
   const takes = () => cubeOf(pos).take(pos.s, pos.turn, pos.cube);

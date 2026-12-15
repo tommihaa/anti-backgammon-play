@@ -5,14 +5,17 @@
 import { initialState, legalPlays, pips, exited, clone, key, OFF, BAR, DRAW_HALF, DRAW_ROWS } from './engine.mjs';
 import { fromJSON, netBot, netCube, value } from './verkko.mjs';
 import { newCube, mayDouble, tablePolicy, MATCH_LIMIT } from './kuutio.mjs';
-import { newStall, observe, stuck, botOffers, botAccepts } from './jumi.mjs';
+import { newStall, turnStart as stallTurn, botAccepts } from './jumi.mjs';
 import { T, applyStatic, setLang } from './kieli.mjs';
-import { rankPlays, rollLuck, notation, topMoves, applyMove, rollBest } from './analyysi.mjs';
+import { store } from './tallennus.mjs';
+import { rankPlays, rollLuck, topMoves, rollBest } from './analyysi.mjs';
+import { applyMove, moveText, diceText, moveOf } from './merkinta.mjs';
 import { toXGID, fromXGID } from './xgid.mjs';
 import { parseMatch, replay, linkFragment } from './tuonti.mjs';
 import { emptyPosition, placeCheckers, clearPosition, positionError, crawfordPossible, cubeless, isDmp, createdFragment } from './luonti.mjs';
 import { gameHTML, cubeLabel, cubeEquityRows, luckMarkOf } from './vienti.mjs';
-import { buildAnalysisFile, parseAnalysisFile, FORMAT, EXT } from './analyysitiedosto.mjs';
+import { moveLoss, prOf, LEVELS, levelOf as level, BLUNDER, ERROR } from './virhe.mjs';
+import { buildAnalysisFile, parseAnalysisFile, kindOf, FORMAT, EXT } from './analyysitiedosto.mjs';
 import { SOUNDS, MATCH_SOUNDS, pickMatchSound, soundFile, playFile } from './aanet.mjs';
 import { BUSY_STYLES, BUSY_DEFAULT, BUSY_W, BUSY_H, pickBusy, newTumble, drawBusy } from './odotus.mjs';
 import { VERSION } from './versio.mjs';
@@ -50,16 +53,12 @@ function pointX(i) {
 const isTop = i => i >= 13;
 svg.setAttribute('viewBox', `0 0 ${W} ${Math.round(H)}`);
 
-const store = {
-  get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch { return d; } },
-  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* ei tallennusta */ } },
-};
 
 // Version päivitysmerkki (src/versiomerkki.mjs). Luetaan ennen kuin käynnistys kirjoittaa omia
 // avaimiaan, jotta ensikäynti erottuu palaavasta pelaajasta.
 const versionBadge = (() => {
   let returning = false;
-  try { returning = Object.keys(localStorage).some(k => k.startsWith('ab-') && k !== SEEN_KEY); } catch { /* ei tallennusta */ }
+  returning = store.keys().some(k => k.startsWith('ab-') && k !== SEEN_KEY);
   const b = badgeState(store.get(SEEN_KEY, null), returning, VERSION);
   if (b.save) store.set(SEEN_KEY, b.save);
   return b;
@@ -385,12 +384,19 @@ const record = g => ({
   rollouts: g.rollouts,
   names: g.names,
 });
+// Pelattujen tallennus yhdestä paikasta (kompositioauditointi H7, 15.12.2026). putPlayed normalisoi
+// pelin record()illa, korvaa saman pelin (when) tai lisää sen alkuun ja rajaa listan.
+const savePlayed = () => store.set('ab-pelatut', played);
+function putPlayed(g) {
+  const r = record(g);
+  const k = played.findIndex(x => x.when === r.when);
+  if (k >= 0) played[k] = r; else played.unshift(r);
+  played.length = Math.min(played.length, PLAYED_MAX);
+  savePlayed();
+}
 function saveFinished() {
   if (!finished) return;
-  const k = played.findIndex(x => x.when === finished.when);
-  if (k >= 0) played[k] = record(finished); else played.unshift(record(finished));
-  played.length = Math.min(played.length, PLAYED_MAX);
-  store.set('ab-pelatut', played);
+  putPlayed(finished);
   fillGameSel();
 }
 
@@ -488,16 +494,16 @@ function renderGamePanel() {
   // Vienti päättyneestä tai tuodusta pelistä, jossa on päätöksiä.
   $('exportHtml').hidden = !x.decisions?.length || (live && !x.over);
   $('exportFile').hidden = $('exportHtml').hidden;
-  // Siirrot väritetään equity-menetyksen mukaan (Tommin rajat 13.11.2026): yli 0,020 vihreä
-  // (error) ja yli 0,080 punainen (blunder). Kuutiopäätöksistä ei ole menetyksen suuruutta, joten
+  // Siirrot väritetään equity-menetyksen mukaan virheen tasoista (src/virhe.mjs, Tommi 15.12.2026):
+  // vähintään 0,040 vihreä (error, taso ?!) ja vähintään 0,080 punainen (blunder, tasot ? ja ??). Kuutiopäätöksistä ei ole menetyksen suuruutta, joten
   // ne jäävät värittä. Kesken pelin väri tulee analyysin valmistuttua (Tommi 24.11.2026), omille
   // siirroille Tutor-tilassa ja botin siirroille kytkimellä botAnalysis, kuten Arvio-paneelissa.
   const ended = !live || game.over;
   const lossClass = d => {
     if (d?.k !== 'move' || !d.r) return null;
     if (!ended && !(d.p === 0 ? opts.analysis : opts.botAnalysis)) return null;
-    const loss = 2 * (d.r.best - d.r.played);
-    return loss > 0.08 ? 'gl-blunder' : loss > 0.02 ? 'gl-error' : null;
+    const loss = moveLoss(d.r);
+    return loss >= BLUNDER ? 'gl-blunder' : loss >= ERROR ? 'gl-error' : null;
   };
   // Heiton onni rivin loppuun gnubg:n tapaan (src/vienti.mjs luckMarkOf, sama HTML-viennissä).
   // Kesken pelin samat kytkimet kuin väreillä.
@@ -587,7 +593,8 @@ function viewGame() {
 // vain omat siirrot, koska kuutiopäätöksille ei lasketa equityeroa.
 function pr(list) {
   const n = list.reduce((a, x) => a + (x.analysed ?? 0), 0);
-  return n ? T.pr(500 * list.reduce((a, x) => a + (x.totalLoss ?? 0), 0) / n) : T.prNone;
+  const v = prOf(list.reduce((a, x) => a + (x.totalLoss ?? 0), 0), n);
+  return v === null ? T.prNone : T.pr(v);
 }
 function renderResults() {
   const cur = liveGame();
@@ -599,7 +606,7 @@ function renderResults() {
 $('clearHistory').addEventListener('click', async () => {
   if (!played.length || !(await confirmBox(T.clearConfirm))) return;
   played.length = 0;
-  store.set('ab-pelatut', played);
+  savePlayed();
   sel = { when: null, d: null };
   fillGameSel();
   render();
@@ -660,11 +667,11 @@ function renderEval() {
   // Kesken pelin heiton onni lasketaan valittaessa (0-ply, noin 10 ms). Jälkianalyysi ohittaa sen.
   if (live && d.luck === undefined && d.s && d.dice) d.luck = rollLuck(net, [Int8Array.from(d.s[0]), Int8Array.from(d.s[1])], d.p, d.dice[0], d.dice[1]);
   const who = whoName(d.p), mine = d.p === 0 && !review;
-  const played = d.text.split(': ')[1] ?? d.text;
+  const played = moveOf(d.text);
   const luck = () => { if (d.luck !== undefined) para(box, T.luckLine(signed(d.luck))); };
   if (d.forced) { para(box, T.evalTitle(d.n, who, d.text)); para(box, d.text.includes('/') ? T.evalForced : T.evalDance); luck(); return; }
   if (!d.r) { para(box, mine ? T.noteWait(d.text) : T.evalTitle(d.n, who, d.text) + ' ' + T.evalWait); luck(); return; }
-  const loss = Math.max(0, 2 * (d.r.best - d.r.played)), lv = level(loss);
+  const loss = moveLoss(d.r), lv = level(loss);
   para(box, mine
     ? (lv ? T.noteBad(d.text, T.levels[lv[2]], fmt(loss)) : loss < SAME ? T.noteSame(d.text) : T.noteGood(d.text, fmt(loss)))
     : T.evalTitle(d.n, who, d.text));
@@ -682,7 +689,7 @@ function renderEval() {
 // Analyysin taulukko: verkon parhaat ja pelattu siirto, joka lisätään loppuun, jos se ei ole parhaiden
 // joukossa. r on analyysin tulos (pelin syvyydellä d.r, 3-plyllä d.r3).
 function evalTable(d, r, played) {
-  const loss = Math.max(0, 2 * (r.best - r.played));
+  const loss = moveLoss(r);
   const rows = r.top.map(t => ({ m: t.m, x: t.x, loss: t.loss, played: false }));
   if (!d.open) {
     let k = rows.findIndex(row => row.m === played);
@@ -759,7 +766,7 @@ function saveDeep(x, d, rv) {
   if (x.imported) {
     if (rv && rv === review) { rv.done.set(d.key, { ...rv.done.get(d.key), r3: d.r3 }); saveImported(); }
   } else if (x === game) { if (game.over) saveFinished(); }
-  else store.set('ab-pelatut', played);
+  else savePlayed();
 }
 function cancelDeep() {
   for (const j of deepJobs) { deepQueued.delete(j.d); deepTotal--; }
@@ -820,7 +827,7 @@ function deepSection(box, d, played) {
 // Pelin yhteenvedon nappi: siirtäjän 0 virheet (vähintään epätarkka) 3-ply-jonoon.
 function deepErrorsButton(box, x) {
   const list = (x.decisions ?? []).filter(d => d.p === 0 && d.r && !d.open && deepable(d) && !deepQueued.has(d)
-    && level(Math.max(0, 2 * (d.r.best - d.r.played))));
+    && level(moveLoss(d.r)));
   if (!list.length) return;
   const b = document.createElement('button');
   b.textContent = T.deepErrors(list.length);
@@ -1040,7 +1047,7 @@ async function editMark(d) {
     showStep();
   } else if (!x.imported) {
     if (x === game && game.over) saveFinished();
-    else if (x !== game) store.set('ab-pelatut', played);
+    else if (x !== game) savePlayed();
   }
   render();
 }
@@ -1144,7 +1151,7 @@ async function analyseRecord(x) {
       // Tallennus 20 siirron välein, jotta sivun sulkeminen kesken ei hävitä kaikkea.
       if (review?.rec === x && review.done.size % 20 === 0) saveImported();
     }
-    else store.set('ab-pelatut', played);
+    else savePlayed();
     if (selRec().decisions === x.decisions) renderPanels();
     // Sivulla laskettaessa tauko antaa sivun piirtyä. Säikeen vastaus odotetaan jo, ja tauko
     // hidastaisi taustavälilehdessä, jossa selain kuristaa ajastimet sekunnin välein.
@@ -1152,7 +1159,7 @@ async function analyseRecord(x) {
   }
   if (run === runNo) prog?.end();
   if (x.imported && review?.rec === x) saveImported();
-  if (!x.imported && lucky) store.set('ab-pelatut', played);
+  if (!x.imported && lucky) savePlayed();
   if (lucky && selRec().decisions === x.decisions) renderPanels();
   if (reviewing === x) reviewing = null;
 }
@@ -1217,7 +1224,7 @@ function cubeEval(x, d) {
 // Valitun pelaajan (0) siirrot lasketaan virheyhteenvetoon ja PR:ään kuten omassa pelissä.
 function countImported(x, d) {
   if (d.p !== 0 || !d.r || d.open) return;
-  const loss = Math.max(0, 2 * (d.r.best - d.r.played));
+  const loss = moveLoss(d.r);
   x.analysed++;
   x.totalLoss += loss;
   if (level(loss)) x.errors.push({ n: d.n, played: d.text, top: d.r.top, loss });
@@ -1293,12 +1300,12 @@ function exportGame() {
   // Yhteenveto ja PR kummallekin pelaajalle (Tommin pyyntö 14.11.2026), laskettuna päätöksistä.
   const summary = [];
   for (const p of [0, 1]) {
-    const losses = x.decisions.filter(d => d.k === 'move' && d.p === p && d.r).map(d => Math.max(0, 2 * (d.r.best - d.r.played)));
+    const losses = x.decisions.filter(d => d.k === 'move' && d.p === p && d.r).map(d => moveLoss(d.r));
     if (!losses.length) continue;
     const total = losses.reduce((a, b) => a + b, 0);
     const counts = LEVELS.map(([, m, k]) => `${T.levels[k]} ${losses.filter(l => level(l)?.[1] === m).length}`);
     summary.push(`${names[p]}: ${T.summary(losses.length, fmt(total), fmt(total / losses.length), counts.join(', '))}`);
-    summary.push(T.exportPR(names[p], T.pr(500 * total / losses.length)));
+    summary.push(T.exportPR(names[p], T.pr(prOf(total, losses.length))));
   }
   if (!summary.length) summary.push(T.summaryNone);
   summary.push(...luckLines(x.decisions, p => names[p]));
@@ -1369,7 +1376,7 @@ function importAnalysisFile(f) {
     const x = {
       id, text: f.match.text, when: old?.when ?? Date.now(), players: m.players, length: m.length,
       h: Number.isInteger(f.match.h) ? f.match.h : old?.h ?? 0, net: f.net,
-      kind: f.match.kind ?? old?.kind ?? (m.length ? 'match' : 'money'),
+      kind: f.match.kind ?? old?.kind ?? kindOf(m.length),
       done: same ? { ...old.done, ...f.analysis } : f.analysis,
       rollouts: same ? { ...old.rollouts, ...f.rollouts } : f.rollouts,
       // Merkinnät eivät riipu verkosta, joten tiedoston merkinnät yhdistetään aina.
@@ -1383,10 +1390,7 @@ function importAnalysisFile(f) {
     return;
   }
   const g = { ...f.game, net: f.net, rollouts: f.rollouts, when: f.game.when ?? Date.now() };
-  const k = played.findIndex(y => y.when === g.when);
-  if (k >= 0) played[k] = g; else played.unshift(g);
-  played.length = Math.min(played.length, PLAYED_MAX);
-  store.set('ab-pelatut', played);
+  putPlayed(g);
   if (review) closeReview();
   sel = { when: g.when, d: null };
   fillGameSel();
@@ -1583,7 +1587,7 @@ const swappable = () => game.turn === 0 && game.phase === 'move' && new Set(rema
 const turnComplete = () => game.turn === 0 && !game.over
   && ((game.phase === 'move' && nextMoves().length === 0) || game.phase === 'pass');
 const canSubmitByDice = () => opts.diceSubmit && turnComplete();
-const canRollByDice = () => opts.diceRoll && game.phase === 'roll' && game.diceOwner === 1;
+const canRollByDice = () => opts.diceRoll && game.phase === 'roll' && !game.asking && game.diceOwner === 1;
 // Noppien klikkaus: valmiin vuoron vahvistus, järjestyksen vaihto tai heitto botin nopista.
 function clickDice() {
   if (viewing()) return;
@@ -1623,8 +1627,7 @@ function undo() {
 // Virhe on parhaan siirron ja pelatun siirron equityero ilman kuutiota: equity = 2 P(voitto) − 1,
 // tasapeli puoli voittoa. Pakkosiirtoa ei analysoida.
 // Luokan nimi haetaan näyttöhetkellä, jotta kielen vaihto koskee myös jo pelattuja siirtoja.
-const LEVELS = [[0.16, '??', 0], [0.08, '?', 1], [0.04, '?!', 2]];
-const level = loss => LEVELS.find(([t]) => loss >= t) ?? null;
+// Tasot ja niiden rajat ovat src/virhe.mjs:ssä (LEVELS, levelOf).
 const fmt = x => T.num(x);
 
 // Analyysi palaa syvemmällä haulla myöhemmin, joten siirtolistan merkki ja huomautus täydentyvät
@@ -1636,7 +1639,7 @@ function analyse(base, dice, played, row, moveNo, dec) {
     // pelattujen listassa (Tommin havainto 1.11.2026: edellisen pelin analyysi katosi).
     const done = () => { if (game === g) render(); else if (g.over) saveFinished(); };
     if (!r) { dec.forced = true; done(); return; }
-    const loss = Math.max(0, 2 * (r.best - r.played));
+    const loss = moveLoss(r);
     // Verkon kolme parasta ja kunkin ero parhaaseen (Tommin pyyntö 1.11.2026).
     const top = topMoves(base, 0, dice, r.top, r.best);
     dec.r = { best: r.best, played: r.played, top };
@@ -1690,7 +1693,7 @@ function topList(top) {
 
 function finishHuman() {
   game.moveNo++;
-  const played = notation(game.dice, game.partial, game.hitsMarks);
+  const played = diceText(game.dice, moveText(game.base, 0, game.partial));
   const row = { n: game.moveNo, me: played, bot: '' };
   game.log.push(row);
   const dec = decide({
@@ -1710,9 +1713,13 @@ function finishHuman() {
 // Vuoron alku jumin tunnistukseen (src/jumi.mjs). Arviosarja on ihmisen eli pelaajan 0 vuoroilta
 // botin 0-ply-arviolla, koska kalibrointi on mitattu siitä. turnAct kertoo, onko vuorolla jo
 // tuplattu tai tarjottu tasapeliä (Kaanon §2.8: joko tai, ja tarjous kerran vuorossa).
+// asking on tosi, kun ulkoinen moottori vastaa ihmisen tuplaukseen tai tarjoukseen. Vaihe on
+// silloin yhä 'roll', joten heitto tarkistaa sen erikseen (kompositioauditointi H6, 15.12.2026).
+// Laudan botin tarjous luetaan vuoron alun kirjauksesta (game.stallTurn, src/jumi.mjs turnStart).
 function turnStart(p) {
-  observe(game.stall, game.half, game.s, p, p === 0 ? netPolicy.winProb(game.s, 0) : undefined);
+  game.stallTurn = stallTurn(game.stall, game.half, game.s, p, netPolicy.winProb);
   game.turnAct = null;
+  game.asking = false;
 }
 
 function botTurn(opening = false, cubeDone = false) {
@@ -1738,7 +1745,7 @@ function botTurn(opening = false, cubeDone = false) {
 // ei ole sille edullista.
 function internalCubeChoice() {
   if (botCube.double(game.s, 1, game.cube)) return 'double';
-  if (botOffers(netPolicy.winProb(game.s, 1), game.half, stuck(game.stall))) return 'draw';
+  if (game.stallTurn.offers()) return 'draw';
   return 'roll';
 }
 
@@ -1772,14 +1779,12 @@ function botTurnRest(opening, cubeDone, choice) {
 
 function botPlayed(play, ms) {
   const before = plain(game.s);
-  // Lyönnit osasiirroittain notaatiota varten.
-  const tmp = clone(game.s); const hits = [];
-  for (const [f, t] of play.moves) hits.push(applyMove(tmp, 1, f, t));
+  const move = moveText(game.s, 1, play.moves);
   game.s = play.s;
   game.lastBot = play.moves.map(([, t]) => (t <= 0 ? 'off' : 25 - t));
   game.botUsed = diceOf(play.moves, game.dice[0] === game.dice[1] ? Array(4).fill(game.dice[0]) : game.dice);
   game.botMoves = play.moves;
-  const text = notation(game.dice, play.moves, hits);
+  const text = diceText(game.dice, move);
   const last = game.log[game.log.length - 1];
   const joins = last && last.bot === '' && last.me !== '';
   if (!joins) game.moveNo++;
@@ -1790,7 +1795,7 @@ function botPlayed(play, ms) {
   if (joins) { last.bot = text; last.botD = lastDecision(); }
   else game.log.push({ n: game.moveNo, me: '', bot: text, botD: lastDecision() });
   const d = `${game.dice[0]}${game.dice[1]}`;
-  game.msg = play.moves.length ? T.botPlayed(d, text.split(': ')[1]) + ' ' + T.botTime(ply, ms) : T.botDanced(d);
+  game.msg = play.moves.length ? T.botPlayed(d, move) + ' ' + T.botTime(ply, ms) : T.botDanced(d);
   game.half++;
   if (checkEnd(1) || checkDraw()) return;
   game.turn = 0; game.phase = 'roll';
@@ -1819,11 +1824,24 @@ function checkDraw() {
   return true;
 }
 
+// Pelin päättyminen (kompositioauditointi H6, 15.12.2026): jokainen päättymispolku kutsuu tätä,
+// kun lopputeksti ja pisteet on kirjattu. Ottelun pelattujen määrä kasvaa, peli tallennetaan
+// pelattuihin ja sen analyysi käynnistyy kerran. Ennen tätä kirjaus oli renderissä ja toimi vain,
+// koska jokainen päättymispolku kutsui renderiä. Selauksen näyttöpeli ei pääty, mutta vartija pitää
+// sen poissa pelatuista.
+function endGame() {
+  game.over = true; game.phase = 'over';
+  if (finished === game || review) return;
+  finished = game;
+  match.done = (match.done ?? 0) + 1; saveMatch();
+  saveFinished(); analyseRecord(played[0]);
+}
+
 // Hyväksytty tasapelitarjous päättyy kuten 300 rivin tasapeli (Kaanon §2.8).
 function endDraw(msg) {
-  game.over = true; game.phase = 'over';
   game.msg = msg;
   if (game.crawford) { match.crawford = false; saveMatch(); if (!game.dmp) game.msg += ' ' + T.crawfordReplay; }
+  endGame();
   render();
 }
 
@@ -1831,8 +1849,8 @@ function checkEnd(p) {
   if (!exited(game.s[p])) return false;
   const v = game.cube.value;
   pen[p] += v; saveMatch();
-  game.over = true; game.phase = 'over';
   game.msg = (p === 0 ? T.youExited(points(v)) : T.botExited(points(v))) + matchNote();
+  endGame();
   render();
   return true;
 }
@@ -1855,8 +1873,8 @@ function logCube(me, bot, meD, botD) {
 function endByDrop(p) {
   const v = game.cube.value;
   pen[p] += v; saveMatch();
-  game.over = true; game.phase = 'over';
   game.msg = (p === 0 ? T.youDropped(points(v)) : T.botDropped(points(v))) + matchNote();
+  endGame();
   render();
 }
 
@@ -1870,12 +1888,13 @@ function humanDouble() {
   if (useEngine()) {
     const g = game;
     game.msg = T.botThinking;
+    game.asking = true;
     render();
     engineQuery(1, 'cube', { offered: true }).then(a => {
       if (a !== 'take' && a !== 'pass') throw new Error(`${T.engineIllegal}: ${a}`);
       return a === 'take';
     }).catch(e => { engineFailed(e); return botCube.take(game.s, 1, game.cube); })
-      .then(takes => { if (game === g && !game.over) botAnswersDouble(takes, next, meD); });
+      .then(takes => { if (game === g && !game.over) { game.asking = false; botAnswersDouble(takes, next, meD); } });
     return;
   }
   botAnswersDouble(botCube.take(game.s, 1, game.cube), next, meD);
@@ -1921,12 +1940,13 @@ function humanOfferDraw() {
   if (useEngine()) {
     const g = game;
     game.msg = T.botThinking;
+    game.asking = true;
     render();
     engineQuery(0, 'drawoffer').then(a => {
       if (a !== 'accept' && a !== 'decline') throw new Error(`${T.engineIllegal}: ${a}`);
       return a === 'accept';
     }).catch(e => { engineFailed(e); return botAccepts(netPolicy.winProb(game.s, 0), game.half); })
-      .then(accepts => { if (game === g && !game.over) botAnswersDraw(accepts); });
+      .then(accepts => { if (game === g && !game.over) { game.asking = false; botAnswersDraw(accepts); } });
     return;
   }
   botAnswersDraw(botAccepts(netPolicy.winProb(game.s, 0), game.half));
@@ -1955,7 +1975,7 @@ function humanDeclineDraw() {
 }
 
 function humanRoll(auto = false) {
-  if (game.phase !== 'roll') return;
+  if (game.phase !== 'roll' || game.asking) return;
   if (canDouble(0) && game.turnAct !== 'offer') cubeDecision(0, 'nodouble');
   game.dice = roll();
   sound('dice');
@@ -2486,11 +2506,6 @@ function renderStatus(isView) {
   $('reviewMsg').textContent = review ? game.msg : '';
   const box = $('analysis');
   box.textContent = '';
-  if (game.over && finished !== game && !review) {
-    finished = game;
-    match.done = (match.done ?? 0) + 1; saveMatch();
-    saveFinished(); analyseRecord(played[0]);
-  }
   if (isView) {
     const d = selRec().decisions[sel.d];
     $('viewHelp').textContent = T.viewHelp;
@@ -2507,10 +2522,11 @@ function renderStatus(isView) {
   const show = (id, on) => { $(id).style.display = on ? '' : 'none'; };
   // Kuvakenappien nimi on vihjeteksti ja ruudunlukijan nimi.
   for (const id of ['undo', 'done', 'offerDraw']) { $(id).title = T.static[id]; $(id).setAttribute('aria-label', T.static[id]); }
-  show('roll', game.phase === 'roll');
+  show('roll', game.phase === 'roll' && !game.asking);
   // Botin vuorolla Heitä-napin paikalla on odotusanimaatio eikä tekstiä (Tommi 15.12.2026). Se alkaa
   // vasta, kun omat nopat ovat poissa samasta kohdasta: botti heittää 350 ms siirtosi jälkeen.
-  busyBoard.set(game.phase === 'bot' && !game.over && !(game.dice && game.diceOwner === 0));
+  // Sama animaatio näkyy, kun ulkoinen moottori vastaa tuplaukseen tai tarjoukseen.
+  busyBoard.set((game.phase === 'bot' || game.asking) && !game.over && !(game.dice && game.diceOwner === 0));
   // Tanssissa Valmis (✓) on noppien oikealla puolella Jatka-napin sijaan (13.11.2026).
   show('done', ready || game.phase === 'pass');
   show('undo', game.turn === 0 && game.phase === 'move' && game.partial.length > (game.forcedN ?? 0));
@@ -2712,14 +2728,18 @@ function loadXGID(text) {
   setPosition(x, T.logImport, T.xgidLoaded);
 }
 
-// Asema laudalle pelattavaksi: XGID tai tuodun ottelun asema. x on { s, cube, turn, dice }.
+// Asema laudalle pelattavaksi: XGID tai tuodun ottelun asema. x on { s, cube, turn, dice, half }.
+// half on aseman puolisiirrot tasapelirajaa ja jumia varten: tuodusta pelistä laskettu, XGID:stä 0.
+// Ennen 15.12.2026 half ja virheyhteenveto (errors, analysed, totalLoss) periytyivät edellisestä
+// pelistä, vaikka päätökset nollattiin (kompositioauditointi H6, todennettu selaimessa).
+// Siirtolista ja siirtonumero jatkuvat tarkoituksella, jotta aseman alkuperä näkyy listassa.
 function setPosition(x, logText, msg) {
   sel = { when: null, d: null };
   game = {
-    ...game, s: x.s, cube: x.cube, over: false, base: null, partial: [], partialDice: [], hitsMarks: [],
+    ...game, s: x.s, cube: x.cube, over: false, half: x.half ?? 0, errors: [], analysed: 0, totalLoss: 0, base: null, partial: [], partialDice: [], hitsMarks: [],
     lastBot: [], botMoves: null, botUsed: [], dice: x.dice, diceOwner: x.turn,
     order: x.dice ? [...x.dice] : [], log: [...game.log.map(({ n, me, bot }) => ({ n, me, bot })), { n: '', me: logText, bot: '' }],
-    msg, when: Date.now(), limit: match.limit, decisions: [], stall: newStall(), turnAct: null,
+    msg, when: Date.now(), limit: match.limit, decisions: [], stall: newStall(), turnAct: null, asking: false,
   };
   if (x.turn === 0) {
     if (x.dice) beginHumanMove(); else { game.turn = 0; game.phase = 'roll'; turnStart(0); autoRoll(); }
@@ -2912,8 +2932,7 @@ function importMatch(text) {
   review = {
     m, h, gi: 0, i: 0, steps: [], error: null, saved: review?.saved ?? game, rec: null, done,
     id, text, when: old?.when ?? Date.now(), net: old?.net ?? NET_FILE, stale: !!old && old.net !== NET_FILE && done.size > 0,
-    // Yhden pisteen ottelu on DMP ilman kuutiota kuten pelissä (25.11.2026).
-    kind: old?.kind ?? (m.length === 1 ? 'dmp' : m.length ? 'match' : 'money'), rollouts: old?.rollouts ?? {}, marks: old?.marks ?? {},
+    kind: old?.kind ?? kindOf(m.length), rollouts: old?.rollouts ?? {}, marks: old?.marks ?? {},
   };
   $('importMsg').textContent = T.importLoaded(m.players[0], m.players[1], m.games.length);
   fillReview();
@@ -3018,9 +3037,7 @@ function openRecord() {
 function actText(a, st) {
   if (a.kind === 'roll' && a.open) return `${a.dice[0]}${a.dice[1]}: ?`;
   if (a.kind === 'roll') {
-    const tmp = [Int8Array.from(st.s[0]), Int8Array.from(st.s[1])];
-    const hits = a.moves.map(([f, t]) => applyMove(tmp, a.side, f, t));
-    return a.moves.length ? notation(a.dice, a.moves, hits) : `${a.dice[0]}${a.dice[1]}: ${T.reviewDance}`;
+    return diceText(a.dice, a.moves.length ? moveText(st.s, a.side, a.moves) : T.reviewDance);
   }
   if (a.kind === 'double') return T.logDouble(a.value ?? st.cube.value * 2);
   if (a.kind === 'take') return T.logTake;
@@ -3096,6 +3113,7 @@ function playFromHere() {
     cube: { value: st.cube.value, owner: owner === -1 ? -1 : owner === h ? 0 : 1 },
     turn: (a ? a.side : g.turn) === h ? 0 : 1,
     dice: a?.kind === 'roll' ? [...a.dice] : null,
+    half: g.actions.slice(0, i).filter(b => b.kind === 'roll').length,
   };
   game = review.saved;
   review = null;

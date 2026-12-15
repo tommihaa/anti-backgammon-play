@@ -9,6 +9,7 @@
 
 import { BAR, OFF } from './engine.mjs';
 import { linkFragment } from './tuonti.mjs';
+import { kindOf } from './analyysitiedosto.mjs';
 
 // Pisteelle mahtuu näkyviin viisi nappulaa ja muurille kolme (src/ui.mjs stack ja barStack).
 export const SLOTS_POINT = 5, SLOTS_BAR = 3;
@@ -58,8 +59,8 @@ export function positionError(x) {
   return null;
 }
 
-// Yhden pisteen ottelu on DMP ilman kuutiota kuten pelissä (Tommin kuittaus 25.11.2026).
-export const isDmp = x => x.limit === 1;
+// Yhden pisteen ottelu on DMP ilman kuutiota kuten pelissä. Sääntö on analyysitiedosto.mjs:n kindOf.
+export const isDmp = x => kindOf(x.limit) === 'dmp';
 
 // Crawford-peli on mahdollinen vain DMP:tä pidemmässä ottelussa, jossa jompikumpi on pisteen
 // päässä rajasta.

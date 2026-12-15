@@ -14,6 +14,7 @@
 
 import { initialState, BAR, OFF } from './engine.mjs';
 import { fromXGID } from './xgid.mjs';
+import { applyMove } from './merkinta.mjs';
 
 export function parseMatch(text) {
   const t = String(text).replace(/^﻿/, '');
@@ -315,12 +316,7 @@ export function replay(g) {
       const me = s[a.side], op = s[1 - a.side];
       for (const [f, t] of a.moves) {
         if (f < 1 || f > 25 || t < 0 || t > 24 || me[f] <= 0) return { steps, error: k };
-        me[f]--;
-        if (t === OFF) me[OFF]++;
-        else {
-          me[t]++;
-          if (op[25 - t] === 1) { op[25 - t]--; op[BAR]++; }
-        }
+        applyMove(s, a.side, f, t);
       }
     }
   }

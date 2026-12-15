@@ -1,6 +1,8 @@
 // Selainlaudan tekstit suomeksi, englanniksi, saksaksi ja ranskaksi. Kieli valitaan osoitteen
 // ?lang=fi|en|de|fr-parametrista, sitten tallennetusta valinnasta ja lopuksi selaimen kielestä
-// (muuten englanti).
+// (muuten englanti). Valinta tallennetaan src/tallennus.mjs:n kautta.
+
+import { store } from './tallennus.mjs';
 
 const fi = {
   points: n => (n === 1 ? 'rangaistuspisteen' : `${n} rangaistuspistettä`),
@@ -139,7 +141,7 @@ const fi = {
   luckLine: x => `Heiton onni ${x} (0-ply).`,
   luckMarks: ['onnekas heitto', 'erittäin onnekas heitto', 'epäonninen heitto', 'erittäin epäonninen heitto'],
   luckSum: (name, x, n) => `Onni, ${name}: ${x} (${n} heittoa).`,
-  exportErrors: n => `Siirrot, joissa ero parhaaseen on yli 0,020 (${n})`,
+  exportErrors: (n, t) => `Siirrot, joissa ero parhaaseen on vähintään ${t} (${n})`,
   netBody: i => i.layers ? `sukupolven 4 verkko (g4) opetettuna satunnaisesta alusta ${i.positions.toLocaleString('fi-FI')} tallennetulla asemalla, syötteenä pelkkä asema (raw), kaksi piilokerrosta (${i.layers.join(' ja ')} piilosolmua, sigmoid), ${i.passes} viimeistelykertaa ja sen jälkeen ${i.selfPlay.toLocaleString('fi-FI')} itsepeliä` : `sukupolven 4 verkko (g4) jatko-opetettuna ${i.positions.toLocaleString('fi-FI')} tallennetulla asemalla, syötteenä pelkkä asema (raw), ${i.hidden} piilosolmua, ${i.passes} viimeistelykertaa${i.selfPlay ? ` ja sen jälkeen ${i.selfPlay.toLocaleString('fi-FI')} itsepeliä` : ''}`,
   netDesc(i) { return `Neuroverkko: ${this.netBody(i)}`; },
   opponentLead: 'Vastustaja on neuroverkko', netHistoryTitle: 'Verkon historia',
@@ -348,7 +350,7 @@ const en = {
   luckLine: x => `Luck of the roll ${x} (0-ply).`,
   luckMarks: ['lucky roll', 'very lucky roll', 'unlucky roll', 'very unlucky roll'],
   luckSum: (name, x, n) => `Luck, ${name}: ${x} (${n} rolls).`,
-  exportErrors: n => `Moves more than 0.020 behind the best (${n})`,
+  exportErrors: (n, t) => `Moves at least ${t} behind the best (${n})`,
   netBody: i => i.layers ? `generation-4 network (g4) trained from scratch on ${i.positions.toLocaleString('en-GB')} stored positions, raw board input, two hidden layers (${i.layers.join(' and ')} hidden units, sigmoid), ${i.passes} fine-tuning passes, then ${i.selfPlay.toLocaleString('en-GB')} self-play games` : `generation-4 network (g4) further trained on ${i.positions.toLocaleString('en-GB')} stored positions, raw board input, ${i.hidden} hidden units, ${i.passes} fine-tuning passes${i.selfPlay ? `, then ${i.selfPlay.toLocaleString('en-GB')} self-play games` : ''}`,
   netDesc(i) { return `Neural network: ${this.netBody(i)}`; },
   opponentLead: 'Your opponent is the neural network', netHistoryTitle: 'Network history',
@@ -562,7 +564,7 @@ const de = {
   luckLine: x => `Glück des Wurfs ${x} (0-ply).`,
   luckMarks: ['glücklicher Wurf', 'sehr glücklicher Wurf', 'unglücklicher Wurf', 'sehr unglücklicher Wurf'],
   luckSum: (name, x, n) => `Glück, ${name}: ${x} (${n} Würfe).`,
-  exportErrors: n => `Züge mehr als 0,020 hinter dem besten (${n})`,
+  exportErrors: (n, t) => `Züge mindestens ${t} hinter dem besten (${n})`,
   netBody: i => i.layers ? `Netz der 4. Generation (g4), von Grund auf trainiert mit ${i.positions.toLocaleString('de-DE')} gespeicherten Stellungen, reine Stellung als Eingabe (raw), zwei verdeckte Schichten (${i.layers.join(' und ')} verdeckte Neuronen, Sigmoid), ${i.passes} Feinabstimmungsdurchläufe, danach ${i.selfPlay.toLocaleString('de-DE')} Selbstspiele` : `Netz der 4. Generation (g4), weiter trainiert mit ${i.positions.toLocaleString('de-DE')} gespeicherten Stellungen, reine Stellung als Eingabe (raw), ${i.hidden} verdeckte Neuronen, ${i.passes} Feinabstimmungsdurchläufe${i.selfPlay ? `, danach ${i.selfPlay.toLocaleString('de-DE')} Selbstspiele` : ''}`,
   netDesc(i) { return `Neuronales Netz: ${this.netBody(i)}`; },
   opponentLead: 'Dein Gegner ist das neuronale Netz', netHistoryTitle: 'Geschichte des Netzes',
@@ -771,7 +773,7 @@ const fr = {
   luckLine: x => `Chance du lancer${NB}: ${x} (0-ply).`,
   luckMarks: ['lancer chanceux', 'lancer très chanceux', 'lancer malchanceux', 'lancer très malchanceux'],
   luckSum: (name, x, n) => `Chance, ${name}${NB}: ${x} (${n} lancers).`,
-  exportErrors: n => `Coups à plus de 0,020 du meilleur (${n})`,
+  exportErrors: (n, t) => `Coups à au moins ${t} du meilleur (${n})`,
   netBody: i => i.layers ? `réseau de 4e génération (g4) entraîné à partir de zéro sur ${i.positions.toLocaleString('fr-FR')} positions enregistrées, entrée brute de la position (raw), deux couches cachées (${i.layers.join(' et ')} neurones cachés, sigmoïde), ${i.passes} passes d'affinage, puis ${i.selfPlay.toLocaleString('fr-FR')} parties en auto-jeu` : `réseau de 4e génération (g4) entraîné ensuite sur ${i.positions.toLocaleString('fr-FR')} positions enregistrées, entrée brute de la position (raw), ${i.hidden} neurones cachés, ${i.passes} passes d'affinage${i.selfPlay ? `, puis ${i.selfPlay.toLocaleString('fr-FR')} parties en auto-jeu` : ''}`,
   netDesc(i) { return `Réseau de neurones${NB}: ${this.netBody(i)}`; },
   opponentLead: 'Votre adversaire est le réseau de neurones', netHistoryTitle: 'Historique du réseau',
@@ -851,7 +853,8 @@ const known = c => typeof c === 'string' && Object.hasOwn(LANGS, c);
 function pick() {
   const q = new URLSearchParams(location.search).get('lang');
   if (known(q)) return q;
-  try { const s = localStorage.getItem('ab-kieli'); if (known(s)) return s; } catch { /* ei tallennusta */ }
+  const s = store.text('ab-kieli');
+  if (known(s)) return s;
   const nav = (navigator.language ?? '').toLowerCase().slice(0, 2);
   return known(nav) ? nav : 'en';
 }
@@ -865,7 +868,7 @@ export function setLang(code) {
   if (!known(code)) return;
   LANG = code;
   T = LANGS[code];
-  try { localStorage.setItem('ab-kieli', LANG); } catch { /* ei tallennusta */ }
+  store.setText('ab-kieli', LANG);
   applyStatic();
 }
 

@@ -44,6 +44,11 @@
 // gammoneja, joten jakaumaa ei tarvita. Kuutiollinen rollout puuttuu, joten kuutiopäätöksestä
 // on vain aseman voittotodennäköisyys. Virheellinen rollout jätetään pois jäsennettäessä.
 
+// Ottelun laji pituudesta: yhden pisteen ottelu on DMP ilman kuutiota kuten pelissä (Tommin
+// kuittaus 25.11.2026), pidempi ottelu match ja pituudeton rahapeli. Ainoa paikka, jossa sääntö
+// asuu (kompositioauditointi H2, 15.12.2026). Ennen sitä kolme kopiota oli eriytynyt.
+export const kindOf = length => (length === 1 ? 'dmp' : length ? 'match' : 'money');
+
 export const FORMAT = 'anti-backgammon-analysis';
 export const VERSION = 1;
 // Pääte .abg (Tommin valinta 16.11.2026). Sisältö on JSON, ja tuonti tunnistaa tiedoston

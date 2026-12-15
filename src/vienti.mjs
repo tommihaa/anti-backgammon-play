@@ -6,18 +6,20 @@
 //
 // Päätökset ovat sovelluksen päätösmuodossa (src/ui.mjs decide ja reviewRecord): asema s on
 // [alhaalla oleva pelaaja, ylhäällä oleva] kummankin omassa numeroinnissa, siirrossa r on verkon
-// arvio (best, played, top) ja kuutiopäätöksessä w ja should. Värirajat ovat samat kuin Peli-
-// paneelin listassa: yli 0,080 punainen ja yli 0,020 vihreä.
+// arvio (best, played, top) ja kuutiopäätöksessä w ja should. Värirajat BLUNDER ja ERROR ovat virheen
+// tasojen rajat (src/virhe.mjs), samat kuin Peli-paneelin listassa: punainen vähintään 0,080 ja vihreä
+// vähintään 0,040.
 
 import { pips, OFF, BAR } from './engine.mjs';
 import { cubeLook } from './ulkoasu.mjs';
 import { cubeOptions, JANOWSKI_X } from './kuutio.mjs';
+import { moveLoss, BLUNDER, ERROR } from './virhe.mjs';
+import { moveOf } from './merkinta.mjs';
 
 const COL = 30, BAR_W = 30, TRAY_W = 34, NUM_H = 16, HALF_H = 150, MID_H = 30;
 const LEFT = 0, RIGHT = 6 * COL + BAR_W, TRAY_X = 12 * COL + BAR_W;
 const W = TRAY_X + TRAY_W, TOP = NUM_H, BOTTOM = NUM_H + 2 * HALF_H + MID_H, H = BOTTOM + NUM_H;
 const R = 13, STEP = 26, SHOWN = 5, CUBE = 28;
-export const BLUNDER = 0.08, ERROR = 0.02;
 // Heiton onnen merkit gnubg:n tapaan: + ja ++, − ja −− (Tommin valinta 24.11.2026). Rajat ovat
 // samat kuin virheillä, koska gnubg:n 0,3 ja 0,6 ovat tavallisen backgammonin asteikkoa:
 // Anti-Backgammonin 0-ply-itsepeluussa |onni| ylitti 0,08:n 13 %:ssa ja 0,16:n noin 3 %:ssa
@@ -148,11 +150,11 @@ export function boardSVG(s, { dice = null, mover = 0, cube = { value: 1, owner: 
 }
 
 // Siirron ero parhaaseen (equity) ja luokka listan väreillä.
-export const lossOf = d => (d.k === 'move' && d.r ? Math.max(0, 2 * (d.r.best - d.r.played)) : null);
-const classOf = loss => (loss === null ? '' : loss > BLUNDER ? 'blunder' : loss > ERROR ? 'error' : '');
+export const lossOf = d => (d.k === 'move' && d.r ? moveLoss(d.r) : null);
+const classOf = loss => (loss === null ? '' : loss >= BLUNDER ? 'blunder' : loss >= ERROR ? 'error' : '');
 
 function moveTable(d, T) {
-  const played = d.text.split(': ')[1] ?? d.text, fmt = T.num;
+  const played = moveOf(d.text), fmt = T.num;
   const loss = lossOf(d);
   const rows = d.r.top.map(t => ({ m: t.m, x: t.x, loss: t.loss, played: false }));
   let k = rows.findIndex(r => r.m === played);
@@ -229,10 +231,10 @@ export function gameHTML({ T, lang, title, names, info, summary, decisions, look
       + `<div class="pos">${board}<div class="an">${body}${nav}</div></div></section>`;
   });
   // Virheluettelo linkkeineen, suurin ensin, avattavan otsikon takana (Tommin pyyntö 14.11.2026).
-  const errs = decisions.map((d, i) => ({ d, i, loss: lossOf(d) })).filter(e => e.loss !== null && e.loss > ERROR)
+  const errs = decisions.map((d, i) => ({ d, i, loss: lossOf(d) })).filter(e => e.loss !== null && e.loss >= ERROR)
     .sort((a, b) => b.loss - a.loss);
   const errList = errs.length
-    ? `<details><summary>${esc(T.exportErrors(errs.length))}</summary><ol class="errs">${errs.map(e => `<li class="${classOf(e.loss)}"><a href="#d${e.i}">${esc(T.evalTitle(e.d.n, names[e.d.p], textOf(e.d, T)))}</a> −${esc(T.num(e.loss))}</li>`).join('')}</ol></details>`
+    ? `<details><summary>${esc(T.exportErrors(errs.length, T.num(ERROR)))}</summary><ol class="errs">${errs.map(e => `<li class="${classOf(e.loss)}"><a href="#d${e.i}">${esc(T.evalTitle(e.d.n, names[e.d.p], textOf(e.d, T)))}</a> −${esc(T.num(e.loss))}</li>`).join('')}</ol></details>`
     : '';
   // Merkityt asemat pelin järjestyksessä, avattuna, koska ne ovat lukijalle tarkoitettuja.
   const marked = decisions.map((d, i) => ({ d, i })).filter(e => e.d.mark);

@@ -4,6 +4,26 @@ Changes to the Anti-Backgammon board at https://tommihaa.github.io/anti-backgamm
 The version is shown next to the title. A new feature raises the middle number and a fix the
 last one.
 
+## [0.22.1] - 2026-12-16
+
+### Changed
+
+- Move colours in the game list and in the HTML export follow the error levels of the summary:
+  green from ?! (a loss of 0.040 or more) and red from ? and ?? (0.080 or more). Before this the
+  colours had their own limits, so a move could be red in the list but ? in the summary. The
+  export's list of errors now starts from 0.040 and its heading says so.
+
+### Fixed
+
+- When an external engine was deciding whether to take a double or a draw offer, the Roll button,
+  the space bar and a click on the dice could roll before the answer came. The roll now waits,
+  and the waiting animation shows where the Roll button is.
+- An analysis file of a 1-point match is a DMP game. The engine and the analysis import called it
+  a match game.
+- A position loaded from an XGID starts from move 0 with an empty error summary instead of taking
+  them from the previous game.
+- PROTOCOL.md says that the board's own engine is public.
+
 ## [0.22.0] - 2026-12-15
 
 ### Added

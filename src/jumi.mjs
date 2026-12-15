@@ -94,3 +94,15 @@ export function calibratedEquity(w, left) {
 // tarjoajan equity vastaluvulla.
 export const botOffers = (w, half, isStuck) => isStuck && calibratedEquity(w, rowsLeft(half)) <= TOLERANCE;
 export const botAccepts = (w, half) => -calibratedEquity(w, rowsLeft(half)) <= TOLERANCE;
+
+// Vuoron alku tasapelitarjouksen kannalta (Kaanon §2.8, kompositioauditointi H4 15.12.2026). Ennen tätä
+// sama sekvenssi oli viitenä kopiona (peluutus, rollout, opetus, lauta ja protokolla). Kirjaa vuoron
+// jumin tunnistukseen ja palauttaa vuorossa olevan arvion w sekä funktion offers, joka kertoo,
+// tarjoaako botti tasapeliä. Vuorossa oleva tuplaa tai tarjoaa, ei molempia, joten kutsuja kysyy
+// offers vasta, kun tuplausta ei tullut. winProb(s, p) on vuorossa olevan arvio. Arviosarjaan
+// kirjataan pelaajan 0 arvio winProb0:lla, joka on oletuksena sama funktio. rule kuten stuck.
+export function turnStart(stall, half, s, p, winProb, { winProb0 = winProb, rule } = {}) {
+  const w = winProb(s, p);
+  observe(stall, half, s, p, p === 0 ? (winProb0 === winProb ? w : winProb0(s, 0)) : undefined);
+  return { w, offers: () => botOffers(w, half, stuck(stall, rule)) };
+}
