@@ -26,8 +26,10 @@ export function toXGID({ s, cube, turn, dice, offered, pen, crawford, limit }) {
   return `XGID=${pos}:${cv}:${cp}:${turn === 0 ? 1 : -1}:${d}:${pen[0]}:${pen[1]}:${crawford ? 1 : 0}:${limit ?? 0}:6`;
 }
 
-// Palauttaa aseman ja vuoron tiedot tai null, jos merkkijono ei ole kelvollinen XGID.
-export function fromXGID(text) {
+// Palauttaa aseman ja vuoron tiedot tai null, jos merkkijono ei ole kelvollinen XGID. katto on suurimman
+// hyväksytyn kuution logaritmi. Laudan kuution katto on 64 (6). Moottorin protokolla antaa suuremman, koska
+// bgbotarenan rahapelissä katto on 2^10 ja kuutio nousi testipaketissa 128:aan (14.12.2026).
+export function fromXGID(text, { katto = 6 } = {}) {
   const m = String(text).trim().match(/^(?:XGID=)?([-a-oA-O]{26}):(\d+):(-?1|0):(-?1):(00|D|B|R|[1-6]{2})(?::.*)?$/);
   if (!m) return null;
   const me = new Int8Array(26), bot = new Int8Array(26);
@@ -45,7 +47,7 @@ export function fromXGID(text) {
   if (sum(me) > 15 || sum(bot) > 15) return null;
   me[OFF] = 15 - sum(me); bot[OFF] = 15 - sum(bot);
   const cv = Number(m[2]);
-  if (cv > 6) return null;
+  if (cv > katto) return null;
   const cp = Number(m[3]);
   const dice = /^[1-6]{2}$/.test(m[5]) ? [Number(m[5][0]), Number(m[5][1])] : null;
   // Pisteet, Crawford ja ottelun pituus luetaan, jos ne ovat mukana. Aseman linkki tarvitsee ne.

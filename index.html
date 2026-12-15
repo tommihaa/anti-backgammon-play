@@ -311,6 +311,11 @@
   .onboard button.icon { width: max(var(--icon-min), 4.9cqw); height: max(var(--icon-min), 4.9cqw); padding: 0; border-radius: 50%;
     display: grid; place-items: center; line-height: 1; font-size: max(13px, 2.9cqw); font-weight: bold; }
   .onboard[hidden] { display: none; }
+  /* Odotusanimaatio Heitä-napin paikalla botin vuorolla (docs/ULKOASU.md, src/odotus.mjs). Mitat
+     ovat DG Androidin dp:t CSS-pikseleinä. */
+  .onboard canvas.busy { width: 84px; height: 64px; pointer-events: none; }
+  .onboard canvas.busy[hidden] { display: none; }
+  .busy-preview { width: 84px; height: 64px; grid-column: 2; border-radius: 6px; }
   /* Rivin aseman katselussa ohje ja Palaa peliin -nappi ovat keskikaistalla sillä puoliskolla,
      jolla noppia ei ole (Tommin valinta 14.11.2026). Leveyden asettaa src/ui.mjs. */
   .view-note { display: flex; flex-direction: column; align-items: center; gap: .6em; box-sizing: border-box; }
@@ -441,6 +446,8 @@
         <div class="look">
           <label for="style" data-t="styleLabel">Lauta</label><select id="style"></select>
           <label for="home" data-t="homeLabel">Kotialue</label><select id="home"></select>
+          <label for="busyStyle" data-t="busyLabel">Kun botti miettii</label><select id="busyStyle"></select>
+          <canvas id="busyPreview" class="busy-preview" aria-hidden="true"></canvas>
         </div>
       </details>
       <details>
@@ -612,7 +619,7 @@
         osasiirtoosi asti. Seuraava peli noppien paikalle tuo
         napin laudan keskelle pelin päätyttyä.</p>
         <p>Ulkoasu-kohdasta valitset laudan (Deco, Monte Carlo X-22, Monte Carlo variant, vaahtera,
-        pähkinä, tammi ja nahka tai oliivi) ja kotialueen puolen. Deco-laudalla otsikot, pistenumerot ja kuutio ovat Poiret One -kirjasimella kuten DG Androidin Deco-teemassa. Kotialue vasemmalla
+        pähkinä, tammi ja nahka tai oliivi) ja kotialueen puolen. Deco-laudalla otsikot, pistenumerot ja kuutio ovat Poiret One -kirjasimella kuten DG Androidin Deco-teemassa. Kohdasta Kun botti miettii valitset muodon, joka liikkuu laudalla Heitä-napin paikalla botin vuorolla. Vaihtoehdot ovat samat kuin DG Androidissa. Oletus on sydänkäyrää piirtävä käärme. Esikatselu liikkuu valinnan alla. Jos laite pyytää vähemmän liikettä, muoto näkyy pysähtyneenä. Kotialue vasemmalla
         peilaa laudan ja siirtää laudan vieressä olevat paneelit vasemmalle. Laudan yläpuolella on vastapuolen
         kortti ja alapuolella omasi: nimi, rangaistuspisteet ja vuoro. Tuodun ottelun selauksessa kortit
         näyttävät tuodun pelin pelaajat ja pisteet. Vaalea ja tumma tila seuraavat laitteen tai selaimen
@@ -835,7 +842,7 @@
         owns the cube or it is at 64. You then can't offer a draw before the roll. The arrows for the
         bot's move stay until your first checker move. Next game where the dice were puts the button in the middle of the board when a game ends.</p>
         <p>Under Appearance you choose the board (Deco, Monte Carlo X-22, Monte Carlo variant, maple,
-        walnut, oak leather or olive) and the side of your home board. With the Deco board the headings, point numbers and cube use the Poiret One typeface. Home board
+        walnut, oak leather or olive) and the side of your home board. With the Deco board the headings, point numbers and cube use the Poiret One typeface. Under While the bot thinks you choose the shape that moves on the board where the Roll button is while the bot takes its turn. The choices are the same as in DG Android, and the default is the snake drawing a heart trace. A preview moves below the choice. If your device asks for reduced motion, the shape stands still. Home board
         on the left mirrors the board and moves the panels next to the board to the left. The opponent's card is above the
         board and yours below it, with the name, penalty points and who is to move. When you review an
         imported match, the cards show the players and score of that game. Light and dark mode follow
@@ -1077,7 +1084,7 @@
         Spiel an der Stelle der Würfel setzt die Schaltfläche in die Brettmitte, wenn ein Spiel
         endet.</p>
         <p>Unter Aussehen wählst du das Brett (Deco, Monte Carlo X-22, Monte Carlo variant, Ahorn,
-        Nussbaum, Eiche und Leder oder Olive) und die Seite deines Heimfelds. Beim Deco-Brett stehen Überschriften, Punktnummern und Würfel in der Schrift Poiret One. Heimfeld
+        Nussbaum, Eiche und Leder oder Olive) und die Seite deines Heimfelds. Beim Deco-Brett stehen Überschriften, Punktnummern und Würfel in der Schrift Poiret One. Unter Während der Bot rechnet wählst du die Form, die sich am Platz der Schaltfläche Würfeln bewegt, solange der Bot am Zug ist. Die Auswahl ist dieselbe wie in DG Android, voreingestellt ist die Schlange, die eine Herzkurve zeichnet. Eine Vorschau bewegt sich unter der Auswahl. Wenn dein Gerät weniger Bewegung verlangt, steht die Form still. Heimfeld
         links spiegelt das Brett und setzt die Panels neben dem Brett nach links. Über dem Brett steht die Karte
         des Gegners und darunter deine, mit Name, Strafpunkten und wer am Zug ist. Beim Ansehen eines
         importierten Matches zeigen die Karten die Spieler und den Stand dieses Spiels. Heller und
@@ -1323,7 +1330,7 @@
         du coup du bot restent jusqu'à votre premier déplacement. Partie suivante à la place
         des dés met le bouton au milieu du plateau à la fin d'une partie.</p>
         <p>Sous Apparence, vous choisissez le plateau (Deco, Monte Carlo X-22, Monte Carlo variant,
-        érable, noyer, chêne et cuir ou olivier) et le côté de votre jan intérieur. Avec le plateau Deco, les titres, les numéros des flèches et le videau utilisent la police Poiret One. Le jan intérieur à gauche inverse le plateau et place les panneaux à côté
+        érable, noyer, chêne et cuir ou olivier) et le côté de votre jan intérieur. Avec le plateau Deco, les titres, les numéros des flèches et le videau utilisent la police Poiret One. Sous Pendant que le bot réfléchit, vous choisissez la forme qui bouge sur le plateau à la place du bouton Lancer pendant le tour du bot. Les choix sont les mêmes que dans DG Android, et par défaut c'est le serpent qui dessine un tracé cardiaque. Un aperçu bouge sous le choix. Si votre appareil demande moins de mouvement, la forme reste immobile. Le jan intérieur à gauche inverse le plateau et place les panneaux à côté
         du plateau à gauche. La carte de l'adversaire est au-dessus
         du plateau et la vôtre en dessous, avec le nom, les points de pénalité et le joueur au trait. En
         revue d'un match importé, les cartes montrent les joueurs et le score de cette partie. Les modes clair et sombre suivent
@@ -1433,6 +1440,7 @@
           <button id="offerDraw" class="icon">½</button>
           <button id="undo" class="icon">↶</button>
           <button id="done" class="icon primary">✓</button>
+          <canvas id="busy" class="busy" aria-hidden="true" hidden></canvas>
           <div class="act-row" id="actRow">
             <p class="board-note" id="boardNote" aria-live="polite" hidden></p>
             <div class="act-btns">

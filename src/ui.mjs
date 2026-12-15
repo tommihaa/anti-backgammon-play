@@ -14,6 +14,7 @@ import { emptyPosition, placeCheckers, clearPosition, positionError, crawfordPos
 import { gameHTML, cubeLabel, cubeEquityRows, luckMarkOf } from './vienti.mjs';
 import { buildAnalysisFile, parseAnalysisFile, FORMAT, EXT } from './analyysitiedosto.mjs';
 import { SOUNDS, MATCH_SOUNDS, pickMatchSound, soundFile, playFile } from './aanet.mjs';
+import { BUSY_STYLES, BUSY_DEFAULT, BUSY_W, BUSY_H, pickBusy, newTumble, drawBusy } from './odotus.mjs';
 import { VERSION } from './versio.mjs';
 import { SEEN_KEY, badgeState } from './versiomerkki.mjs';
 import { NET_SHORT, NET_OLD_SHORT, NET_CODE, netHistory } from './historia.mjs';
@@ -68,6 +69,8 @@ const versionBadge = (() => {
 const prefs = {
   style: STYLES.includes(store.get('ab-tyyli', STYLES[0])) ? store.get('ab-tyyli', STYLES[0]) : STYLES[0],
   left: store.get('ab-koti-vasen', false) === true,
+  // Botin odotuksen muoto (src/odotus.mjs), oletus sykekäärme (Tommi 15.12.2026).
+  busy: BUSY_STYLES.includes(store.get('ab-odotus', BUSY_DEFAULT)) ? store.get('ab-odotus', BUSY_DEFAULT) : BUSY_DEFAULT,
 };
 // Pelaamisen kytkimet DG Androidin Pelaaminen-ryhmästä (docs/ASETUKSET.md luku 3). Ahne uloskanto
 // jäi pois, koska tässä pelissä ulos ehtiminen on se mitä vältetään. Siirron jälkeinen analyysi on
@@ -140,6 +143,44 @@ function sound(name) {
 }
 const darkQuery = typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme: dark)') : null;
 const isDark = () => darkQuery?.matches ?? false;
+
+// Odotusanimaation piirtäjä kankaalle (src/odotus.mjs, docs/ULKOASU.md). set(true) aloittaa uuden
+// odotuksen: satunnainen muoto arvotaan kerran ja kuution heitot alkavat alusta, kuten DG:n
+// BusyIndicatorissa. Kun käyttäjä on pyytänyt vähemmän liikettä, piirretään yksi pysähtynyt kuva.
+// Värit ovat laudan: kiilat, oma nappula, reunaviiva ja kuution teal (DG ArcLook ja CubeSoft).
+const motionQuery = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
+function busyColors() {
+  const L = boardLook(prefs.style, isDark());
+  return { wedge: L.wedgeEven, wedgeOdd: L.wedgeOdd, checker: L.self.fill, outline: OUTLINE, track: OUTLINE,
+    eye: '#8FD4C6', light: panelLook(prefs.style, isDark()).light, cube: cubeLook(prefs.style),
+    font: prefs.style === 'deco' ? "'Poiret One', system-ui, sans-serif" : 'system-ui, sans-serif' };
+}
+function busyAnimator(id) {
+  let on = false, raf = 0, t0 = 0, style = BUSY_DEFAULT, tb = null;
+  const frame = now => {
+    const c = $(id), d = devicePixelRatio || 1;
+    if (c.width !== Math.round(BUSY_W * d)) { c.width = Math.round(BUSY_W * d); c.height = Math.round(BUSY_H * d); }
+    const x = c.getContext('2d');
+    x.setTransform(d, 0, 0, d, 0, 0);
+    x.clearRect(0, 0, BUSY_W, BUSY_H);
+    const still = motionQuery?.matches ?? false;
+    drawBusy(x, style, now - t0, still, busyColors(), tb);
+    raf = still || !on ? 0 : requestAnimationFrame(frame);
+  };
+  const start = () => {
+    style = pickBusy(prefs.busy); tb = newTumble(); t0 = performance.now();
+    cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
+  };
+  return {
+    set(v) {
+      if (v === on) return;
+      on = v; $(id).hidden = !v;
+      if (v) start(); else { cancelAnimationFrame(raf); raf = 0; }
+    },
+    restart() { if (on) start(); },
+  };
+}
+const busyBoard = busyAnimator('busy'), busyPreview = busyAnimator('busyPreview');
 // Peilattu x: alkuperäisen laatikon (x, leveys w) vasen reuna peilatulla laudalla.
 const X = (x, w = 0) => (prefs.left ? W - x - w : x);
 
@@ -2467,6 +2508,9 @@ function renderStatus(isView) {
   // Kuvakenappien nimi on vihjeteksti ja ruudunlukijan nimi.
   for (const id of ['undo', 'done', 'offerDraw']) { $(id).title = T.static[id]; $(id).setAttribute('aria-label', T.static[id]); }
   show('roll', game.phase === 'roll');
+  // Botin vuorolla Heitä-napin paikalla on odotusanimaatio eikä tekstiä (Tommi 15.12.2026). Se alkaa
+  // vasta, kun omat nopat ovat poissa samasta kohdasta: botti heittää 350 ms siirtosi jälkeen.
+  busyBoard.set(game.phase === 'bot' && !game.over && !(game.dice && game.diceOwner === 0));
   // Tanssissa Valmis (✓) on noppien oikealla puolella Jatka-napin sijaan (13.11.2026).
   show('done', ready || game.phase === 'pass');
   show('undo', game.turn === 0 && game.phase === 'move' && game.partial.length > (game.forcedN ?? 0));
@@ -2522,6 +2566,7 @@ function placeActions() {
   const own = game.dice && !game.over && !offering() && game.diceOwner === 0;
   const free = (own || game.over ? LEFT : RIGHT) + 3 * COL;
   at('roll', X(RIGHT + 3 * COL));
+  at('busy', X(RIGHT + 3 * COL));
   at('offerDraw', X(BAR_X, COL) + COL / 2);
   at('actRow', X(free));
   $('actRow').style.width = $('actRow').classList.contains('noted') ? `${(6 * COL - 16) / W * 100}%` : '';
@@ -3141,6 +3186,15 @@ function fillLook() {
     home.appendChild(o);
   }
   home.value = prefs.left ? 'left' : 'right';
+  const busy = $('busyStyle');
+  busy.textContent = '';
+  for (const v of BUSY_STYLES) {
+    const o = document.createElement('option');
+    o.value = v;
+    o.textContent = T.busyStyles[v];
+    busy.appendChild(o);
+  }
+  busy.value = prefs.busy;
   // Äänet: pääkytkin ja kunkin äänen ruutu, kuten DG Androidin Game sounds.
   const sbox = $('sounds');
   sbox.textContent = '';
@@ -3296,6 +3350,9 @@ function fillLook() {
 }
 $('style').addEventListener('change', e => { prefs.style = e.target.value; store.set('ab-tyyli', prefs.style); applyLook(); render(); });
 $('home').addEventListener('change', e => { prefs.left = e.target.value === 'left'; store.set('ab-koti-vasen', prefs.left); applyLook(); render(); });
+$('busyStyle').addEventListener('change', e => { prefs.busy = e.target.value; store.set('ab-odotus', prefs.busy); busyPreview.restart(); });
+// Esikatselu Ulkoasu-kohdassa kuten DG:n asetuksissa: muoto liikkuu, kun kohta on auki.
+$('busyStyle').closest('details').addEventListener('toggle', e => busyPreview.set(e.target.open));
 darkQuery?.addEventListener?.('change', () => { applyLook(); render(); });
 
 // Pikanäppäimet Windows-työpöydälle (Tommin valinta 1.11.2026): Ctrl+Z kumoaa, välilyönti heittää,

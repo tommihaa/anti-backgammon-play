@@ -35,7 +35,7 @@ import { legalPlays, key, clone, BAR } from './engine.mjs';
 import { applyMove } from './analyysi.mjs';
 import { toXGID, fromXGID } from './xgid.mjs';
 import { netBot, netCube } from './verkko.mjs';
-import { tablePolicy } from './kuutio.mjs';
+import { tablePolicy, MATCH_LIMIT } from './kuutio.mjs';
 import { newStall, observe, stuck, botOffers, botAccepts } from './jumi.mjs';
 import { VERSION } from './versio.mjs';
 
@@ -108,7 +108,10 @@ export function createEngine(net, { ply = 0, name = 'Anti-Backgammon', author = 
   const policy = netCube(net);
   let pos = null, half = 0, stall = newStall(), lastHalf = -1, bgap = false;
   const first = () => 0;
-  const cubeOf = g => (g.limit ? tablePolicy(policy, { away: g.pen.map(x => g.limit - x), crawford: g.crawford }) : policy);
+  // Voittotaulukko on mitattu rajalle 7 (id maxmatch 7). Pidempi ottelu pelataan rahapelin kuutiolla eikä
+  // kaadu: bgbotarenan testipaketti ajoittaa päätökset 9 pisteen ottelulla rajasta riippumatta (14.12.2026).
+  const cubeOf = g => (g.limit && g.limit <= MATCH_LIMIT
+    ? tablePolicy(policy, { away: g.pen.map(x => g.limit - x), crawford: g.crawford }) : policy);
   const setPly = x => { if (Number.isInteger(x) && x >= 0 && x <= 3) opts.ply = x; };
   const bestMove = () => {
     bots[opts.ply] ??= netBot(net, opts.ply);
@@ -130,7 +133,7 @@ export function createEngine(net, { ply = 0, name = 'Anti-Backgammon', author = 
   // Tarjoukseen vastaaja; tarjoaja on 1 − vastaaja ja vuorossa.
   const accepts = offerer => botAccepts(policy.winProb(pos.s, offerer), half);
   const setPosition = (xgid, hArg) => {
-    const g = xgid ? fromXGID(xgid) : null;
+    const g = xgid ? fromXGID(xgid, { katto: 15 }) : null;
     if (!g) { pos = null; return ['error position XGID puuttuu tai on virheellinen']; }
     g.offered = /:D:/.test(xgid);
     // Rahapelissä XGID:n CJ on BGAP:ssa Jacoby- ja beaver-tieto eikä Crawford.

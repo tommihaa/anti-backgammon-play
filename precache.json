@@ -15,6 +15,7 @@
  "src/ulkoasu.mjs",
  "src/analyysitiedosto.mjs",
  "src/aanet.mjs",
+ "src/odotus.mjs",
  "src/versio.mjs",
  "src/versiomerkki.mjs",
  "src/historia.mjs",

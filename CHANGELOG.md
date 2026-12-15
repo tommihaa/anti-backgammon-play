@@ -4,6 +4,22 @@ Changes to the Anti-Backgammon board at https://tommihaa.github.io/anti-backgamm
 The version is shown next to the title. A new feature raises the middle number and a fix the
 last one.
 
+## [0.22.0] - 2026-12-15
+
+### Added
+
+- While the bot takes its turn, a small animation moves on the board where the Roll button is.
+  Settings > Appearance > While the bot thinks chooses its shape from the same set as DG Android:
+  a spinning arc, a snake chasing its tail, a rolling doubling cube, a snake on an infinity loop,
+  an hourglass, two golden laurel wreaths, a heart trace, a snake drawing a heart trace or a
+  different one each time. The default is the snake drawing a heart trace. A preview moves below
+  the choice. If your device asks for reduced motion, the shape stands still.
+
+### Fixed
+
+- The engine protocol (PROTOCOL.md) accepts a money game cube above 64 and plays matches longer
+  than 7 points with the money cube instead of failing. The board itself is unchanged.
+
 ## [0.21.0] - 2026-12-13
 
 ### Changed
