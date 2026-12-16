@@ -84,7 +84,7 @@ Anti-Backgammon engine adds two lines and one option:
 
 | Command | Answer |
 |---|---|
-| `bgap 1` | `id name ...`, `id version ...`, `id maxmatch 7`, `id variant anti-backgammon`, `id rules ...`, `option` lines, then `bgapok` |
+| `bgap 1` | `id name ...`, `id version ...`, `id maxmatch 15`, `id variant anti-backgammon`, `id rules ...`, `option` lines, then `bgapok` |
 | `isready` | `readyok` |
 | `setoption NAME VALUE` | none. Options `plies`, `threads` and `drawoffers` (check, default false). |
 | `position XGID=<XGID> [half <n>]` | none. The decider is always X and the turn field 1. |
@@ -94,7 +94,7 @@ Anti-Backgammon engine adds two lines and one option:
 | `go draw` | `accept` or `decline`. X answers and the offering player O is on roll before rolling, so the dice are `00`. |
 
 Scores are penalty points and the match length is the penalty point limit. An engine reports
-`id maxmatch 7` if, like the board's engine, its cube decisions are measured only up to a limit
-of 7. A longer match is not an error: the engine plays it with the money game cube, because a
-judge may time cube decisions in a longer match (the bgbotarena test package uses 9 points). A
+`id maxmatch 15` if, like the board's engine, its cube decisions are measured only up to a limit
+of 15. A longer match is not an error: the engine plays it with the money game cube, because a
+judge may time cube decisions in a longer match. A
 judge that does not know the extension never sets `drawoffers`, so it never sees `draw`.

@@ -4,6 +4,25 @@ Changes to the Anti-Backgammon board at https://tommihaa.github.io/anti-backgamm
 The version is shown next to the title. A new feature raises the middle number and a fix the
 last one.
 
+## [0.23.0] - 2026-12-16
+
+### Added
+
+- Matches to 9, 11, 13 and 15 points. The bot's cube decisions in a match come from a new match
+  winning chance table measured with the board's network for distances up to 15 (48 000 matches).
+  In matches to 9 the table won 55.1% of matches against the money game cube.
+
+### Changed
+
+- The table also replaces the old one for matches to 7 points. It was measured in October with an
+  earlier network. In matches to 7 the new table did not lose to the old one (50.2% of matches).
+- The engine reports `id maxmatch 15`.
+
+### Fixed
+
+- A created or imported match longer than 7 points could not compute cube decisions, because the
+  table had no row for the distance. Distances beyond the table now come from a model fitted to it.
+
 ## [0.22.2] - 2026-12-16
 
 ### Changed

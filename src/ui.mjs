@@ -192,7 +192,7 @@ let edit = null;
 // Ottelu rangaistuspisteiden rajaan (Kaanon §2.5). crawford kertoo, onko Crawford-peli jo pelattu.
 // limit on ottelun raja tai null, jolloin pelataan rahapeliä ilman rajaa ja Crawford-sääntöä.
 // Vanha tallennus ilman rajaa on 7 pisteen ottelu.
-export const LIMITS = [1, 3, 5, 7, null];
+export const LIMITS = [1, 3, 5, 7, 9, 11, 13, 15, null];
 const match = store.get('ab-ottelu', { pen: [0, 0], crawford: false });
 if (match.limit === undefined) match.limit = MATCH_LIMIT;
 // Ottelun tunniste ja päättyneiden pelien määrä Tulokset-paneelia varten (ottelun PR, pelit ja

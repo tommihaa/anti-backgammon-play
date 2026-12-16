@@ -19,7 +19,7 @@
 //   quit                     lopettaa
 // BGAP 1 (bgbotarena.net/developers/protocol, Kaanon §5 kohta 9 › BGAP-yhteensopivuus): ensimmäinen
 // rivi bgap 1 vaihtaa moottorin BGAP-tilaan. Siinä komennot ovat
-//   bgap 1                   → id name …, id version …, id maxmatch 7, id variant anti-backgammon,
+//   bgap 1                   → id name …, id version …, id maxmatch 15, id variant anti-backgammon,
 //                              id rules …, option-rivit, bgapok
 //   setoption NIMI ARVO      (plies, threads, drawoffers; myös UCI-muoto name N value V)
 //   position XGID=X [half H] päättäjä on aina X, vuorokenttä 1
@@ -35,7 +35,7 @@ import { legalPlays, key, clone, BAR } from './engine.mjs';
 import { applyMove, moveText, BAR_PROTOCOL } from './merkinta.mjs';
 import { toXGID, fromXGID } from './xgid.mjs';
 import { netBot, netCube } from './verkko.mjs';
-import { tablePolicy, MATCH_LIMIT } from './kuutio.mjs';
+import { tablePolicy, MAX_LIMIT } from './kuutio.mjs';
 import { newStall, turnStart, stuck, botOffers, botAccepts } from './jumi.mjs';
 import { VERSION } from './versio.mjs';
 
@@ -43,8 +43,9 @@ export const PROTOCOL = 1;
 // Sääntöversio nimeää ANTI-BACKGAMMON.md:n §2:n tilan. Uusi nimi, kun sääntö muuttuu.
 export const RULES = 'anti-backgammon-2026-11';
 export const VARIANT = 'anti-backgammon';
-// Pisin ottelu, jonka moottori pelaa: kuution voittotaulukko on mitattu enintään 7 pisteen rajaan.
-export const MAXMATCH = 7;
+// Pisin ottelu, jonka kuutiopäätökset tulevat voittotaulukosta: taulukko on mitattu 15 pisteen rajaan
+// (Kaanon §2.5, Tommi 16.12.2026).
+export const MAXMATCH = MAX_LIMIT;
 
 // BGAP-aseman rivi: päättäjä q on X, joten lauta, pisteet ja kuution omistaja käännetään hänen
 // näkökulmaansa ja vuoro on aina X. Puolisiirrot tulevat laajennuksena perään.
@@ -101,9 +102,9 @@ export function createEngine(net, { ply = 0, name = 'Anti-Backgammon', author = 
   const policy = netCube(net);
   let pos = null, half = 0, stall = newStall(), lastHalf = -1, bgap = false;
   const first = () => 0;
-  // Voittotaulukko on mitattu rajalle 7 (id maxmatch 7). Pidempi ottelu pelataan rahapelin kuutiolla eikä
-  // kaadu: bgbotarenan testipaketti ajoittaa päätökset 9 pisteen ottelulla rajasta riippumatta (14.12.2026).
-  const cubeOf = g => (g.limit && g.limit <= MATCH_LIMIT
+  // Voittotaulukko on mitattu rajalle 15 (id maxmatch 15). Pidempi ottelu pelataan rahapelin kuutiolla
+  // eikä kaadu, koska tuomari voi ajoittaa päätökset pidemmällä ottelulla (auditointi 15.12.2026, kysymys 7).
+  const cubeOf = g => (g.limit && g.limit <= MAXMATCH
     ? tablePolicy(policy, { away: g.pen.map(x => g.limit - x), crawford: g.crawford }) : policy);
   const setPly = x => { if (Number.isInteger(x) && x >= 0 && x <= 3) opts.ply = x; };
   const bestMove = () => {
