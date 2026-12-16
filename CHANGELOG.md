@@ -4,6 +4,23 @@ Changes to the Anti-Backgammon board at https://tommihaa.github.io/anti-backgamm
 The version is shown next to the title. A new feature raises the middle number and a fix the
 last one.
 
+## [0.22.2] - 2026-12-16
+
+### Changed
+
+- The engine protocol's error explanations are in English like the rest of the protocol, for
+  example `error move position has no dice`.
+- PROTOCOL.md says that a match longer than 7 points is not an error: the engine plays it with
+  the money game cube.
+
+### Fixed
+
+- The PR in the HTML export counted a position without a played move as a move without an error,
+  so the export could show a lower PR than the panel. Both now count the same moves.
+- When an external engine did not answer, the message was in Finnish in every language.
+- The colour of the phone's address bar and of the installed app's title bar before the board
+  loads is now the background of the default Deco look.
+
 ## [0.22.1] - 2026-12-16
 
 ### Changed

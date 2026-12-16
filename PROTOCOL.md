@@ -71,7 +71,8 @@ The board uses this protocol. The first line `abg` selects it.
 | `eval` | `eval win <p>`, the probability that the player on roll wins the game |
 | `quit` | ends the engine |
 
-An unknown or invalid command answers `error <command> <explanation>`. The board sends `newgame`
+An unknown or invalid command answers `error <command> <explanation>`, for example
+`error move position has no dice`. The explanation is in English. The board sends `newgame`
 before the first question of each game, then the depth, the position and the question in one
 request.
 
@@ -94,4 +95,6 @@ Anti-Backgammon engine adds two lines and one option:
 
 Scores are penalty points and the match length is the penalty point limit. An engine reports
 `id maxmatch 7` if, like the board's engine, its cube decisions are measured only up to a limit
-of 7. A judge that does not know the extension never sets `drawoffers`, so it never sees `draw`.
+of 7. A longer match is not an error: the engine plays it with the money game cube, because a
+judge may time cube decisions in a longer match (the bgbotarena test package uses 9 points). A
+judge that does not know the extension never sets `drawoffers`, so it never sees `draw`.

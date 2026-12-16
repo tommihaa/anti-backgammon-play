@@ -131,7 +131,7 @@ export function createEngine(net, { ply = 0, name = 'Anti-Backgammon', author = 
   const accepts = offerer => botAccepts(policy.winProb(pos.s, offerer), half);
   const setPosition = (xgid, hArg) => {
     const g = xgid ? fromXGID(xgid, { katto: 15 }) : null;
-    if (!g) { pos = null; return ['error position XGID puuttuu tai on virheellinen']; }
+    if (!g) { pos = null; return ['error position missing or invalid XGID']; }
     g.offered = /:D:/.test(xgid);
     // Rahapelissä XGID:n CJ on BGAP:ssa Jacoby- ja beaver-tieto eikä Crawford.
     if (bgap && !g.limit) g.crawford = false;
@@ -151,13 +151,13 @@ export function createEngine(net, { ply = 0, name = 'Anti-Backgammon', author = 
         return setPosition(args.find(a => /^XGID=/i.test(a)), hi < 0 ? 0 : args[hi + 1]);
       }
       case 'go': {
-        if (!pos) return ['error go asema puuttuu'];
+        if (!pos) return ['error go no position'];
         switch (args[0]) {
-          case 'move': return pos.dice ? [`move ${bestMove()}`] : ['error go asemassa ei ole noppia'];
+          case 'move': return pos.dice ? [`move ${bestMove()}`] : ['error go position has no dice'];
           case 'cube': { const a = cubeDecision(opts.drawoffers); return [a === 'roll' ? 'nodouble' : a]; }
           case 'take': return [takes() ? 'take' : 'pass'];
           case 'draw': return [accepts(1) ? 'accept' : 'decline'];
-          default: return [`error go tuntematon pyyntö ${args[0] ?? ''}`.trim()];
+          default: return [`error go unknown request ${args[0] ?? ''}`.trim()];
         }
       }
       default: return null;
@@ -173,7 +173,7 @@ export function createEngine(net, { ply = 0, name = 'Anti-Backgammon', author = 
         return [`id name ${name}`, `id author ${author}`, `id protocol ${PROTOCOL}`, `id rules ${RULES}`,
           'option name ply type spin default 0 min 0 max 3', 'abgok'];
       case 'bgap':
-        if (args[0] !== '1') return [`error bgap versio ${args[0] ?? ''} ei tuettu`.trim()];
+        if (args[0] !== '1') return [`error bgap version ${args[0] ?? ''} not supported`.trim()];
         bgap = true; opts.drawoffers = false;
         return [`id name ${name}`, `id version ${VERSION}`, `id maxmatch ${MAXMATCH}`, `id variant ${VARIANT}`, `id rules ${RULES}`,
           `option name plies type combo default ${opts.ply} var 0 var 1 var 2 var 3`, 'option name plies label Search depth',
@@ -192,19 +192,19 @@ export function createEngine(net, { ply = 0, name = 'Anti-Backgammon', author = 
         return setPosition(xi < 0 ? null : args[xi + 1], hi < 0 ? 0 : args[hi + 1]);
       }
       case 'move':
-        if (!pos?.dice) return ['error move asemassa ei ole noppia'];
+        if (!pos?.dice) return ['error move position has no dice'];
         return [`bestmove ${bestMove()}`];
       case 'cube':
-        if (!pos) return ['error cube asema puuttuu'];
+        if (!pos) return ['error cube no position'];
         if (pos.offered) return [takes() ? 'take' : 'pass'];
         return [cubeDecision(true)];
       case 'drawoffer':
-        if (!pos) return ['error drawoffer asema puuttuu'];
+        if (!pos) return ['error drawoffer no position'];
         return [accepts(pos.turn) ? 'accept' : 'decline'];
       case 'eval':
-        if (!pos) return ['error eval asema puuttuu'];
+        if (!pos) return ['error eval no position'];
         return [`eval win ${policy.winProb(pos.s, pos.turn).toFixed(4)}`];
-      default: return [`error ${cmd} tuntematon komento`];
+      default: return [`error ${cmd} unknown command`];
     }
   };
 }

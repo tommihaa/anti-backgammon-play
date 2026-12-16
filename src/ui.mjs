@@ -14,7 +14,7 @@ import { toXGID, fromXGID } from './xgid.mjs';
 import { parseMatch, replay, linkFragment } from './tuonti.mjs';
 import { emptyPosition, placeCheckers, clearPosition, positionError, crawfordPossible, cubeless, isDmp, createdFragment } from './luonti.mjs';
 import { gameHTML, cubeLabel, cubeEquityRows, luckMarkOf } from './vienti.mjs';
-import { moveLoss, prOf, LEVELS, levelOf as level, BLUNDER, ERROR } from './virhe.mjs';
+import { moveLoss, countedLoss, prOf, LEVELS, levelOf as level, BLUNDER, ERROR } from './virhe.mjs';
 import { buildAnalysisFile, parseAnalysisFile, kindOf, FORMAT, EXT } from './analyysitiedosto.mjs';
 import { SOUNDS, MATCH_SOUNDS, pickMatchSound, soundFile, playFile } from './aanet.mjs';
 import { BUSY_STYLES, BUSY_DEFAULT, BUSY_W, BUSY_H, pickBusy, newTumble, drawBusy } from './odotus.mjs';
@@ -276,7 +276,7 @@ async function engineAsk(lines, ms = 120000) {
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
   const out = (await r.text()).split(/\r?\n/).filter(Boolean);
   const last = out.filter(isFinal).at(-1);
-  if (!last || last.startsWith('error')) throw new Error(last ?? 'ei vastausta');
+  if (!last || last.startsWith('error')) throw new Error(last ?? T.engineNoAnswer);
   return { last, out };
 }
 async function engineHello() {
@@ -1223,8 +1223,8 @@ function cubeEval(x, d) {
 }
 // Valitun pelaajan (0) siirrot lasketaan virheyhteenvetoon ja PR:ään kuten omassa pelissä.
 function countImported(x, d) {
-  if (d.p !== 0 || !d.r || d.open) return;
-  const loss = moveLoss(d.r);
+  const loss = d.p === 0 ? countedLoss(d) : null;
+  if (loss === null) return;
   x.analysed++;
   x.totalLoss += loss;
   if (level(loss)) x.errors.push({ n: d.n, played: d.text, top: d.r.top, loss });
@@ -1300,7 +1300,7 @@ function exportGame() {
   // Yhteenveto ja PR kummallekin pelaajalle (Tommin pyyntö 14.11.2026), laskettuna päätöksistä.
   const summary = [];
   for (const p of [0, 1]) {
-    const losses = x.decisions.filter(d => d.k === 'move' && d.p === p && d.r).map(d => moveLoss(d.r));
+    const losses = x.decisions.filter(d => d.p === p).map(countedLoss).filter(l => l !== null);
     if (!losses.length) continue;
     const total = losses.reduce((a, b) => a + b, 0);
     const counts = LEVELS.map(([, m, k]) => `${T.levels[k]} ${losses.filter(l => level(l)?.[1] === m).length}`);
